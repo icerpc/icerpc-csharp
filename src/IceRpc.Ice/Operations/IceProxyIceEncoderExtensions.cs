@@ -43,49 +43,6 @@ public static class IceProxyIceEncoderExtensions
         }
     }
 
-    /// <summary>Encodes a service address.</summary>
-    /// <param name="encoder">The Ice encoder.</param>
-    /// <param name="value">The value to encode.</param>
-    private static void EncodeServiceAddress(this ref IceEncoder encoder, ServiceAddress.Ice value)
-    {
-        // With the Ice encoding, a non-null proxy/service address is encoded as:
-        // - identity, fragment, invocation mode, secure, protocol major and minor, and the encoding major and minor
-        // - a sequence of server addresses (can be empty)
-        // - an adapter ID string present only when the sequence of server addresses is empty
-
-        var identity = Identity.Parse(value.Path);
-        if (identity.Name.Length == 0)
-        {
-            throw new ArgumentException(
-                "Cannot encode a non-null service address with a null Ice identity.",
-                nameof(value));
-        }
-        identity.Encode(ref encoder);
-
-        encoder.EncodeFragmentAsFacet(value.Fragment);
-        encoder.EncodeInvocationMode(InvocationMode.Twoway);
-        encoder.EncodeBool(false); // Secure, not used
-        encoder.EncodeByte(1);     // Protocol Major
-        encoder.EncodeByte(0);     // Protocol Minor
-        encoder.EncodeByte(1);     // Encoding Major
-        encoder.EncodeByte(1);     // Encoding Minor
-
-        if (value.ServerAddress is ServerAddress serverAddress)
-        {
-            encoder.EncodeSize(1 + value.AltServerAddresses.Count); // server address count
-            encoder.EncodeServerAddress(serverAddress);
-            foreach (ServerAddress altServer in value.AltServerAddresses)
-            {
-                encoder.EncodeServerAddress(altServer);
-            }
-        }
-        else
-        {
-            encoder.EncodeSize(0); // 0 server addresses
-            encoder.EncodeString(value.AdapterId);
-        }
-    }
-
     /// <summary>Encodes an ice server address in a nested encapsulation.</summary>
     /// <param name="encoder">The Ice encoder.</param>
     /// <param name="serverAddress">The server address to encode.</param>
@@ -143,6 +100,49 @@ public static class IceProxyIceEncoderExtensions
             }
 
             IceEncoder.EncodeInt(encoder.EncodedByteCount - startPos, sizePlaceholder);
+        }
+    }
+
+    /// <summary>Encodes a service address.</summary>
+    /// <param name="encoder">The Ice encoder.</param>
+    /// <param name="value">The value to encode.</param>
+    private static void EncodeServiceAddress(this ref IceEncoder encoder, ServiceAddress.Ice value)
+    {
+        // With the Ice encoding, a non-null proxy/service address is encoded as:
+        // - identity, fragment, invocation mode, secure, protocol major and minor, and the encoding major and minor
+        // - a sequence of server addresses (can be empty)
+        // - an adapter ID string present only when the sequence of server addresses is empty
+
+        var identity = Identity.Parse(value.Path);
+        if (identity.Name.Length == 0)
+        {
+            throw new ArgumentException(
+                "Cannot encode a non-null service address with a null Ice identity.",
+                nameof(value));
+        }
+        identity.Encode(ref encoder);
+
+        encoder.EncodeFragmentAsFacet(value.Fragment);
+        encoder.EncodeInvocationMode(InvocationMode.Twoway);
+        encoder.EncodeBool(false); // Secure, not used
+        encoder.EncodeByte(1);     // Protocol Major
+        encoder.EncodeByte(0);     // Protocol Minor
+        encoder.EncodeByte(1);     // Encoding Major
+        encoder.EncodeByte(1);     // Encoding Minor
+
+        if (value.ServerAddress is ServerAddress serverAddress)
+        {
+            encoder.EncodeSize(1 + value.AltServerAddresses.Count); // server address count
+            encoder.EncodeServerAddress(serverAddress);
+            foreach (ServerAddress altServer in value.AltServerAddresses)
+            {
+                encoder.EncodeServerAddress(altServer);
+            }
+        }
+        else
+        {
+            encoder.EncodeSize(0); // 0 server addresses
+            encoder.EncodeString(value.AdapterId);
         }
     }
 
