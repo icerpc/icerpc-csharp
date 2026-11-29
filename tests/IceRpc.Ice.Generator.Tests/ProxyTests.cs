@@ -31,7 +31,6 @@ public partial class ProxyTests
     /// <param name="expected">The expected URI string of the service address.</param>
     // cSpell:disable
     [TestCase("ice://host:10000/cat/name?transport=tcp", null)]
-    [TestCase("ice://host:10000/cat/name?transport=foo", null)]
     [TestCase("ice://host:10000/cat/name?transport=ssl&t=30000&z", null)]
     [TestCase(
         "ice://host:10000/cat/name?t=infinite",
@@ -121,6 +120,18 @@ public partial class ProxyTests
                 var encoder = new IceEncoder(bufferWriter);
                 encoder.EncodeIceObjectProxy(
                     new IceObjectProxy(InvalidInvoker.Instance, new Uri("icerpc://host:10000/hello")));
+            },
+            Throws.TypeOf<ArgumentException>());
+
+    [Test]
+    public void Encode_proxy_with_unsupported_transport_fails() =>
+        Assert.That(
+            () =>
+            {
+                var bufferWriter = new MemoryBufferWriter(new byte[256]);
+                var encoder = new IceEncoder(bufferWriter);
+                encoder.EncodeIceObjectProxy(
+                    new IceObjectProxy(InvalidInvoker.Instance, new Uri("ice://host:10000/hello?transport=foo")));
             },
             Throws.TypeOf<ArgumentException>());
 

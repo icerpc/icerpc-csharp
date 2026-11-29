@@ -97,14 +97,6 @@ public static class IceProxyIceDecoderExtensions
                 serverAddress = decoder.DecodeTcpServerAddressBody(IceProxyIceEncoderExtensions.SslName);
                 break;
 
-            case TransportCode.Uri:
-                serverAddress = DecodeUriServerAddress(decoder.DecodeString());
-                if (serverAddress.Protocol != Protocol.Ice)
-                {
-                    throw new InvalidDataException($"Expected ice server address but received '{serverAddress}'.");
-                }
-                break;
-
             default:
                 if (size == 0)
                 {
@@ -148,20 +140,6 @@ public static class IceProxyIceDecoderExtensions
         }
 
         return serverAddress;
-
-        static ServerAddress DecodeUriServerAddress(string uriString)
-        {
-            try
-            {
-                return new ServerAddress(new Uri(uriString));
-            }
-            catch (Exception exception) when (exception is UriFormatException or ArgumentException)
-            {
-                throw new InvalidDataException(
-                    $"Received invalid server address URI '{uriString}'.",
-                    exception);
-            }
-        }
     }
 
     /// <summary>Decodes a service address encoded with the Ice encoding.</summary>

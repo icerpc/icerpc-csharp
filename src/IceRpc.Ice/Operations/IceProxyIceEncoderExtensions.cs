@@ -24,7 +24,8 @@ public static class IceProxyIceEncoderExtensions
     /// <param name="encoder">The Ice encoder.</param>
     /// <param name="value">The proxy to encode.</param>
     /// <exception cref="ArgumentException">Thrown when the service address of <paramref name="value" /> is not an ice
-    /// service address, or when its path ends with <c>/</c>: the name of an Ice identity cannot be empty.</exception>
+    /// service address, when its path ends with <c>/</c> (the name of an Ice identity cannot be empty), or when one of
+    /// its server addresses has a transport other than tcp, ssl or opaque.</exception>
     public static void EncodeProxy<T>(this ref IceEncoder encoder, T? value) where T : struct, IIceProxy
     {
         if (value is null)
@@ -76,7 +77,9 @@ public static class IceProxyIceEncoderExtensions
             {
                 SslName => TransportCode.Ssl,
                 TcpName => TransportCode.Tcp,
-                _ => TransportCode.Uri
+                _ => throw new ArgumentException(
+                    $"Cannot encode server address '{serverAddress}': its transport must be tcp, ssl or opaque.",
+                    nameof(serverAddress))
             };
 
             encoder.EncodeShort((short)transportCode);
@@ -86,19 +89,7 @@ public static class IceProxyIceEncoderExtensions
             encoder.EncodeByte(1); // encoding version major
             encoder.EncodeByte(1); // encoding version minor
 
-            switch (transportCode)
-            {
-                case TransportCode.Tcp:
-                case TransportCode.Ssl:
-                    encoder.EncodeTcpServerAddressBody(serverAddress);
-                    break;
-
-                default:
-                    Debug.Assert(transportCode == TransportCode.Uri);
-                    encoder.EncodeString(serverAddress.ToString());
-                    break;
-            }
-
+            encoder.EncodeTcpServerAddressBody(serverAddress);
             IceEncoder.EncodeInt(encoder.EncodedByteCount - startPos, sizePlaceholder);
         }
     }

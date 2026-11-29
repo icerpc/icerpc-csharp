@@ -6,9 +6,6 @@ namespace IceRpc.Ice.Operations.Internal;
 /// </summary>
 internal enum TransportCode
 {
-    /// <summary>This server address encapsulation contains a server address URI string.</summary>
-    Uri = 0,
-
     /// <summary>TCP transport.</summary>
     Tcp = 1,
 
