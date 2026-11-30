@@ -41,6 +41,7 @@ public partial class ProxyTests
     [TestCase(
         "ice://opaque/cat/name?transport=opaque&e=1.0&t=1&v=CTEyNy4wLjAuMeouAAAQJwAAAA==",
         "ice://127.0.0.1:12010/cat/name?transport=tcp&t=10000")]
+    [TestCase("ice://opaque/cat/name?transport=opaque&t=0&v=1234", null)]
     [TestCase("ice://opaque/cat/name?transport=opaque&t=99&v=1234", null)]
     [TestCase("ice://opaque/cat/name?transport=opaque&e=1.0&t=99&v=1234", null)]
     [TestCase("ice:/cat/name?adapter-id=foo", null)]
