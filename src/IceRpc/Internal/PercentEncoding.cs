@@ -28,7 +28,9 @@ internal static class PercentEncoding
     /// <summary>Percent-encodes a fragment.</summary>
     internal static string EncodeFragment(string fragment) => Encode(fragment, _unencodedInFragment);
 
-    /// <summary>Percent-encodes the value of a query parameter.</summary>
+    /// <summary>Percent-encodes the value of a query parameter. RFC 3986 allows <c>&amp;</c>, <c>,</c> and <c>$</c> in
+    /// a query; this method encodes them because a service address or server address URI uses them as separators.
+    /// </summary>
     internal static string EncodeParamValue(string value) => Encode(value, _unencodedInParamValue);
 
     /// <summary>Percent-encodes a path. The <c>/</c> characters of the path are not encoded.</summary>
