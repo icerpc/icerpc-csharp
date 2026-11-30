@@ -7,31 +7,78 @@ namespace IceRpc.Ice.Tests;
 [Parallelizable(scope: ParallelScope.All)]
 public class IdentityTests
 {
-    /// <summary>Verifies that any arbitrary Ice Identity can represented by a URI path.</summary>
+    /// <summary>Verifies that an identity is converted into a path, and that this path is parsed back into the same
+    /// identity.</summary>
     /// <param name="name">The name field of the Identity.</param>
     /// <param name="category">The category field of the Identity.</param>
-    /// <param name="referencePath">The normalized URI path to check against.</param>
+    /// <param name="expected">The expected path.</param>
+    [TestCase("", "", "/")]
     [TestCase("foo", "bar", "/bar/foo")]
     [TestCase("foo", "", "/foo")]
-    [TestCase("test", "\x7f€", "/%7F%E2%82%AC/test")]
+    [TestCase("café", "", "/café")]
+    [TestCase("my greeter", "", "/my greeter")]
+    [TestCase("a:b", "", "/a:b")]
+    [TestCase("c", "a/b", @"/a\/b/c")]
+    [TestCase(@"a\b", "", @"/a\\b")]
+    [TestCase("it's", "", @"/it\'s")]
+    [TestCase("\"quoted\"", "", @"/\""quoted\""")]
+    [TestCase("a\a\b\f\n\r\t\vb", "", @"/a\a\b\f\n\r\t\vb")]
+    [TestCase("test", "\x7f€", @"/\u007f€/test")]
     [TestCase(
         "banana \x0E-\ud83c\udf4c\u20ac\u00a2\u0024",
         "greek \ud800\udd6a",
-        "/greek%20%F0%90%85%AA/banana%20%0E-%F0%9F%8D%8C%E2%82%AC%C2%A2%24")]
-    [TestCase("/foo", "", "/%2Ffoo")] // cSpell:disable-line
-    [TestCase("/foo", "bar", "/bar/%2Ffoo")] // cSpell:disable-line
-    [TestCase("/foo", "/bar/", "/%2Fbar%2F/%2Ffoo")] // cSpell:disable-line
-    [TestCase("foo/// ///#@", "/bar/", "/%2Fbar%2F/foo%2F%2F%2F%20%2F%2F%2F%23%40")] // cSpell:disable-line
-    public void Convert_an_identity_to_uri_path(string name, string category, string referencePath)
+        "/greek \ud800\udd6a/banana \\u000e-\ud83c\udf4c\u20ac\u00a2\u0024")]
+    [TestCase("/foo", "", @"/\/foo")]
+    [TestCase("/foo", "bar", @"/bar/\/foo")]
+    [TestCase("/foo", "/bar/", @"/\/bar\//\/foo")]
+    [TestCase("foo/// ///#@", "/bar/", @"/\/bar\//foo\/\/\/ \/\/\/#@")]
+    public void Convert_an_identity_to_a_path(string name, string category, string expected)
     {
-        var path = new Identity(name, category).ToPath();
+        var identity = new Identity(name, category);
 
-        Assert.That(path, Is.EqualTo(referencePath));
+        string path = identity.ToPath();
+
+        Assert.That(path, Is.EqualTo(expected));
+        Assert.That(Identity.Parse(path), Is.EqualTo(identity));
     }
 
-    [TestCase("/a/b/c", typeof(FormatException))]
-    [TestCase("", typeof(ArgumentException))]
-    [TestCase("foo", typeof(ArgumentException))]
-    public void Parse_bad_path_fails(string path, Type exceptionType) =>
-        Assert.That(() => Identity.Parse(path), Throws.TypeOf(exceptionType));
+    /// <summary>Verifies the URI of an ice service address whose path is the path of an identity.</summary>
+    /// <param name="name">The name field of the Identity.</param>
+    /// <param name="category">The category field of the Identity.</param>
+    /// <param name="expected">The expected string for the service address.</param>
+    [TestCase("greeter", "admin", "ice:/admin/greeter")]
+    [TestCase("café", "", "ice:/caf%C3%A9")]
+    [TestCase("my greeter", "", "ice:/my%20greeter")]
+    [TestCase("c", "a/b", "ice:/a%5C/b/c")]
+    [TestCase(@"a\b", "", "ice:/a%5C%5Cb")]
+    [TestCase("it's", "", "ice:/it%5C's")]
+    [TestCase("a:b", "", "ice:/a:b")]
+    public void Identity_path_is_percent_encoded_in_service_address_uri(string name, string category, string expected)
+    {
+        var identity = new Identity(name, category);
+        var serviceAddress = new ServiceAddress.Ice { Path = identity.ToPath() };
+
+        Assert.That(serviceAddress.ToString(), Is.EqualTo(expected));
+        Assert.That(Identity.Parse(new ServiceAddress.Ice(new Uri(expected)).Path), Is.EqualTo(identity));
+    }
+
+    /// <summary>Verifies that <see cref="Identity.Parse" /> accepts a path with a character that
+    /// <see cref="Identity.ToPath" /> escapes.</summary>
+    [TestCase("/it's", "it's", "")]
+    [TestCase("/cat/a\"b", "a\"b", "cat")]
+    [TestCase("/a\tb", "a\tb", "")]
+    [TestCase("//foo", "foo", "")]
+    [TestCase("/cat/", "", "")]
+    public void Parse_path_with_unescaped_character(string path, string name, string category) =>
+        Assert.That(Identity.Parse(path), Is.EqualTo(new Identity(name, category)));
+
+    [TestCase("")]
+    [TestCase("foo")]
+    [TestCase("/a/b/c")]
+    [TestCase(@"/a\")]
+    [TestCase(@"/a\zb")]
+    [TestCase(@"/a\u004")]
+    [TestCase(@"/a\/b/c/d")]
+    public void Parse_bad_path_fails(string path) =>
+        Assert.That(() => Identity.Parse(path), Throws.TypeOf<FormatException>());
 }

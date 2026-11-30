@@ -887,7 +887,7 @@ internal sealed class IceProtocolConnection : IProtocolConnection
 
         (IceIdentity identity, IList<string> facet) = request.ServiceAddress switch
         {
-            ServiceAddress.Ice ice => (IceIdentity.Parse(ice.Path), ice.Fragment.ToFacet()),
+            ServiceAddress.Ice ice => (ice.Identity, ice.Fragment.ToFacet()),
             _ => throw new InvalidOperationException("InvokeAsync only accepts ice requests.")
         };
 

@@ -71,7 +71,7 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
             {
                 try
                 {
-                    CheckIcePath(value);
+                    Identity = IceIdentity.Parse(value);
                 }
                 catch (FormatException exception)
                 {
@@ -118,6 +118,9 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
         /// string.</value>
         public string Fragment { get; init; } = "";
 
+        /// <summary>Gets the Ice identity that corresponds to <see cref="Path" />.</summary>
+        internal IceIdentity Identity { get; private set; } = new("", "");
+
         private string _adapterId = "";
         private ImmutableList<ServerAddress> _altServerAddresses = ImmutableList<ServerAddress>.Empty;
         private string _path = "/";
@@ -140,7 +143,7 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
 
             try
             {
-                CheckIcePath(path);
+                Identity = IceIdentity.Parse(path);
             }
             catch (FormatException exception)
             {
@@ -216,32 +219,18 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
 
         /// <summary>Constructs an ice service address without validation.</summary>
         internal Ice(
-            string path,
+            IceIdentity identity,
             ServerAddress? serverAddress,
             ImmutableList<ServerAddress> altServerAddresses,
             string adapterId,
             string fragment)
         {
-            _path = path;
+            Identity = identity;
+            _path = identity.ToPath();
             _serverAddress = serverAddress;
             _altServerAddresses = altServerAddresses;
             _adapterId = adapterId;
             Fragment = fragment;
-        }
-
-        /// <summary>Checks if a path is a valid path with at most two segments, the category and the name of an Ice
-        /// identity.</summary>
-        /// <remarks>The default path <c>/</c> is valid: sending a request to the null identity is in itself ok. With
-        /// an Ice server, it results in a dispatch exception with status code <see cref="StatusCode.NotFound" />.
-        /// </remarks>
-        private static void CheckIcePath(string path)
-        {
-            CheckPath(path);
-            int firstSlash = path.IndexOf('/', 1, StringComparison.Ordinal);
-            if (firstSlash != -1 && firstSlash != path.LastIndexOf('/', StringComparison.Ordinal))
-            {
-                throw new FormatException($"Too many slashes in path '{path}'.");
-            }
         }
     }
 

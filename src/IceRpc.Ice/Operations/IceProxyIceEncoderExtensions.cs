@@ -104,7 +104,7 @@ public static class IceProxyIceEncoderExtensions
         // - a sequence of server addresses (can be empty)
         // - an adapter ID string present only when the sequence of server addresses is empty
 
-        var identity = Identity.Parse(value.Path);
+        IceIdentity identity = value.Identity;
         if (identity.Name.Length == 0)
         {
             throw new ArgumentException(
