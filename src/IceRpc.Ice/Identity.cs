@@ -12,8 +12,8 @@ public partial record struct Identity
     /// <summary>Parses a path into an identity, including the null identity.</summary>
     /// <param name="path">The path.</param>
     /// <returns>The corresponding identity.</returns>
-    /// <exception cref="FormatException">Thrown when <paramref name="path" /> does not start with <c>/</c>, has an
-    /// invalid escape sequence, or has more than one unescaped <c>/</c> after the first character.</exception>
+    /// <exception cref="FormatException">Thrown when <paramref name="path" /> is not a valid path, has an invalid
+    /// escape sequence, or has more than one unescaped <c>/</c> after the first character.</exception>
     /// <remarks>This method is the reverse of <see cref="ToPath" />. It also accepts a path with a character that
     /// <see cref="ToPath" /> escapes, such as an unescaped quote.</remarks>
     public static Identity Parse(string path)

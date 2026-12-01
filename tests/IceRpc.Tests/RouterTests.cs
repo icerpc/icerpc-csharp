@@ -43,16 +43,16 @@ public class RouterTests
     }
 
     /// <summary>Verifies that creating a <see cref="Router" /> with an invalid prefix fails.</summary>
-    [Test]
-    public void Creating_a_router_with_invalid_prefix_fails() =>
-        Assert.Throws<FormatException>(() => new Router("foo"));
+    [TestCase("foo")]
+    [TestCase("//foo")]
+    public void Creating_a_router_with_invalid_prefix_fails(string prefix) =>
+        Assert.Throws<FormatException>(() => new Router(prefix));
 
     /// <summary>Verifies that exact matches are selected before than prefix matches.</summary>
     /// <param name="path">The invocation path.</param>
     [TestCase("/foo")]
     [TestCase("/foo/a/b/c/d")]
     [TestCase("/")]
-    [TestCase("///")] // bad form but nevertheless still works
     [TestCase("/foo/////")] // bad form but nevertheless still works
     [TestCase("/café au lait?#%")]
     public async Task Exact_match_is_selected_first(string path)
@@ -80,12 +80,13 @@ public class RouterTests
 
     /// <summary>Verifies that <see cref="Router.Map(string, IDispatcher)" /> fails when using an invalid path.
     /// </summary>
-    [Test]
-    public void Mapping_an_invalid_path_fails()
+    [TestCase("foo")]
+    [TestCase("//foo")]
+    public void Mapping_an_invalid_path_fails(string path)
     {
         var router = new Router();
 
-        Assert.Throws<FormatException>(() => router.Mount("foo", NotFoundDispatcher.Instance));
+        Assert.Throws<FormatException>(() => router.Map(path, NotFoundDispatcher.Instance));
     }
 
     /// <summary>Verifies that a dispatcher mounted using <see cref="Router.Mount(string, IDispatcher)" />
@@ -119,12 +120,13 @@ public class RouterTests
 
     /// <summary>Verifies that <see cref="Router.Mount(string, IDispatcher)" /> fails when using an invalid path.
     /// </summary>
-    [Test]
-    public void Mounting_an_invalid_path_fails()
+    [TestCase("foo")]
+    [TestCase("//foo")]
+    public void Mounting_an_invalid_path_fails(string prefix)
     {
         var router = new Router();
 
-        Assert.Throws<FormatException>(() => router.Mount("foo", NotFoundDispatcher.Instance));
+        Assert.Throws<FormatException>(() => router.Mount(prefix, NotFoundDispatcher.Instance));
     }
 
     /// <summary>Verifies that a path that doesn't match any of the registered routes throws a dispatch
@@ -184,11 +186,9 @@ public class RouterTests
 
     [TestCase("/foo/", "/foo")]
     [TestCase("/foo//", "/foo")]
-    [TestCase("//foo//", "//foo")]
-    [TestCase("//foo//bar//baz", "//foo//bar//baz")]
-    [TestCase("//foo//bar//baz//", "//foo//bar//baz")]
+    [TestCase("/foo//bar//baz", "/foo//bar//baz")]
+    [TestCase("/foo//bar//baz//", "/foo//bar//baz")]
     [TestCase("/", "")]
-    [TestCase("////", "")]
     public void Router_normalizes_the_prefix(string prefix, string normalizedPrefix)
     {
         var router = new Router(prefix);

@@ -67,13 +67,13 @@ public class IdentityTests
     [TestCase("/it's", "it's", "")]
     [TestCase("/cat/a\"b", "a\"b", "cat")]
     [TestCase("/a\tb", "a\tb", "")]
-    [TestCase("//foo", "foo", "")]
     [TestCase("/cat/", "", "")]
     public void Parse_path_with_unescaped_character(string path, string name, string category) =>
         Assert.That(Identity.Parse(path), Is.EqualTo(new Identity(name, category)));
 
     [TestCase("")]
     [TestCase("foo")]
+    [TestCase("//foo")]
     [TestCase("/a/b/c")]
     [TestCase(@"/a\")]
     [TestCase(@"/a\zb")]

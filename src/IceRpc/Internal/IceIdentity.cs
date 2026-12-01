@@ -19,14 +19,17 @@ internal readonly partial record struct IceIdentity
     /// <summary>Parses a path into an identity, including the null identity.</summary>
     /// <param name="path">The path.</param>
     /// <returns>The corresponding identity.</returns>
-    /// <exception cref="FormatException">Thrown when <paramref name="path" /> does not start with <c>/</c>, has an
-    /// invalid escape sequence, or has more than one unescaped <c>/</c> after the first character.</exception>
+    /// <exception cref="FormatException">Thrown when <paramref name="path" /> is not a valid path, has an invalid
+    /// escape sequence, or has more than one unescaped <c>/</c> after the first character.</exception>
     /// <remarks>This method is the reverse of <see cref="ToPath" />. It also accepts a path with a character that
     /// <see cref="ToPath" /> escapes, such as an unescaped quote.</remarks>
-    internal static IceIdentity Parse(string path) =>
-        path.StartsWith('/', StringComparison.Ordinal) && TryUnescape(path.AsSpan(1), out IceIdentity identity)
+    internal static IceIdentity Parse(string path)
+    {
+        ServiceAddress.CheckPath(path);
+        return TryUnescape(path.AsSpan(1), out IceIdentity identity)
             ? identity
             : throw new FormatException($"The path '{path}' is not the path of an Ice identity.");
+    }
 
     /// <summary>Converts this identity into a path.</summary>
     /// <returns><c>/</c> followed by the stringified identity of Ice, in the default <c>Unicode</c> mode of Ice; or
