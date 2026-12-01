@@ -59,7 +59,7 @@ public sealed class Router : IDispatcher
         : this()
     {
         ServiceAddress.CheckPath(absolutePrefix);
-        absolutePrefix = NormalizePrefix(absolutePrefix);
+        absolutePrefix = TrimTrailingSlashes(absolutePrefix);
         AbsolutePrefix = absolutePrefix.Length > 1 ? absolutePrefix : "";
     }
 
@@ -109,7 +109,7 @@ public sealed class Router : IDispatcher
                 $"Cannot call {nameof(Mount)} after calling {nameof(IDispatcher.DispatchAsync)}.");
         }
         ServiceAddress.CheckPath(prefix);
-        prefix = NormalizePrefix(prefix);
+        prefix = TrimTrailingSlashes(prefix);
         _prefixMatchRoutes[prefix] = dispatcher;
         return this;
     }
@@ -135,8 +135,8 @@ public sealed class Router : IDispatcher
     /// <returns>A string that represents this router.</returns>
     public override string ToString() => AbsolutePrefix.Length > 0 ? $"router({AbsolutePrefix})" : "router";
 
-    // Trim trailing slashes but keep the leading slash.
-    private static string NormalizePrefix(string prefix)
+    // Keeps the leading slash.
+    private static string TrimTrailingSlashes(string prefix)
     {
         if (prefix.Length > 1)
         {
@@ -179,7 +179,7 @@ public sealed class Router : IDispatcher
                 else
                 {
                     // Then a prefix match
-                    string prefix = NormalizePrefix(path);
+                    string prefix = TrimTrailingSlashes(path);
 
                     foreach (int _ in Enumerable.Range(0, MaxSegments))
                     {
@@ -195,7 +195,7 @@ public sealed class Router : IDispatcher
 
                         // Cut last segment
                         int lastSlashPos = prefix.LastIndexOf('/', StringComparison.Ordinal);
-                        prefix = lastSlashPos > 0 ? NormalizePrefix(prefix[..lastSlashPos]) : "/";
+                        prefix = lastSlashPos > 0 ? TrimTrailingSlashes(prefix[..lastSlashPos]) : "/";
                         // and try again with the new shorter prefix
                     }
                     return new(new OutgoingResponse(request, StatusCode.InvalidData, "Too many segments in path."));
