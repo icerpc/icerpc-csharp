@@ -155,13 +155,25 @@ public readonly record struct ServerAddress
 
         try
         {
-            (_params, string? altServerValue, _transport) = uri.ParseQuery();
-
-            if (altServerValue is not null)
+            foreach ((string name, string value) in uri.ParseQuery())
             {
-                throw new ArgumentException(
-                    "Cannot create a server address with an alt-server query parameter.",
-                    nameof(uri));
+                switch (name)
+                {
+                    case "transport":
+                        _transport = _transport is null
+                            ? value
+                            : throw new FormatException("Duplicate transport parameter.");
+                        break;
+
+                    case "alt-server":
+                        throw new FormatException("A server address cannot have an alt-server parameter.");
+
+                    default:
+                        _params = _params.ContainsKey(name)
+                            ? throw new FormatException($"Duplicate parameter '{name}'.")
+                            : _params.Add(name, Uri.UnescapeDataString(value));
+                        break;
+                }
             }
 
             if (_transport is not null && !IsValidName(_transport))

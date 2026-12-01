@@ -3,7 +3,6 @@
 using IceRpc.Internal;
 using System.Collections.Immutable;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -131,12 +130,16 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
         /// URI.</exception>
         public Ice(Uri uri)
         {
-            (string path, ServerAddress? serverAddress, ImmutableList<ServerAddress> altServerAddresses,
-                ImmutableDictionary<string, string> queryParams, string fragment) = ParseUri(uri, Protocol.Ice);
+            if (!uri.IsAbsoluteUri || uri.Scheme != Protocol.Ice.Name)
+            {
+                throw new ArgumentException($"Cannot create an ice service address from URI '{uri}'.", nameof(uri));
+            }
 
+            // The AbsolutePath is empty for a URI such as "ice:".
+            _path = uri.AbsolutePath.Length > 0 ? Uri.UnescapeDataString(uri.AbsolutePath) : "/";
             try
             {
-                Identity = IceIdentity.Parse(path);
+                Identity = IceIdentity.Parse(_path);
             }
             catch (FormatException exception)
             {
@@ -145,23 +148,52 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                     nameof(uri),
                     exception);
             }
-            _path = path;
-            Fragment = fragment;
-            _serverAddress = serverAddress;
-            _altServerAddresses = altServerAddresses;
+            Fragment = uri.Fragment.Length > 0 ? Uri.UnescapeDataString(uri.Fragment[1..]) : "";
 
-            if (serverAddress is null)
+            if (uri.Authority.Length > 0)
+            {
+                string? transport = null;
+                ImmutableDictionary<string, string> serverAddressParams = ImmutableDictionary<string, string>.Empty;
+
+                foreach ((string name, string value) in uri.ParseQuery())
+                {
+                    switch (name)
+                    {
+                        case "transport":
+                            transport = transport is null
+                                ? value
+                                : throw new ArgumentException(
+                                    $"Duplicate transport parameter in URI '{uri}'.",
+                                    nameof(uri));
+                            break;
+
+                        case "alt-server":
+                            _altServerAddresses = _altServerAddresses.AddRange(ParseAltServerAddresses(uri, value));
+                            break;
+
+                        default:
+                            serverAddressParams = serverAddressParams.ContainsKey(name)
+                                ? throw new ArgumentException(
+                                    $"Duplicate parameter '{name}' in URI '{uri}'.",
+                                    nameof(uri))
+                                : serverAddressParams.Add(name, Uri.UnescapeDataString(value));
+                            break;
+                    }
+                }
+                _serverAddress = ParseServerAddress(uri, Protocol.Ice, transport, serverAddressParams);
+            }
+            else
             {
                 // Without an authority, the query holds service address parameters; adapter-id is the only one.
-                foreach ((string name, string value) in queryParams)
+                foreach ((string name, string value) in uri.ParseQuery())
                 {
-                    if (name != "adapter-id" || value.Length == 0)
+                    if (name != "adapter-id" || value.Length == 0 || _adapterId.Length > 0)
                     {
                         throw new ArgumentException(
                             $"Invalid service address parameter '{name}' in URI '{uri}'.",
                             nameof(uri));
                     }
-                    _adapterId = value;
+                    _adapterId = Uri.UnescapeDataString(value);
                 }
             }
         }
@@ -304,26 +336,69 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
         /// address URI.</exception>
         public IceRpc(Uri uri)
         {
-            (string path, ServerAddress? serverAddress, ImmutableList<ServerAddress> altServerAddresses,
-                ImmutableDictionary<string, string> queryParams, string fragment) = ParseUri(uri, Protocol.IceRpc);
+            if (!uri.IsAbsoluteUri || uri.Scheme != Protocol.IceRpc.Name)
+            {
+                throw new ArgumentException(
+                    $"Cannot create an icerpc service address from URI '{uri}'.",
+                    nameof(uri));
+            }
 
-            if (fragment.Length > 0)
+            if (uri.Fragment.Length > 0)
             {
                 throw new ArgumentException(
                     $"Cannot create an icerpc service address with a fragment from URI '{uri}'.",
                     nameof(uri));
             }
 
-            if (queryParams.Count > 0)
+            // The AbsolutePath is empty for a URI such as "icerpc:".
+            _path = uri.AbsolutePath.Length > 0 ? Uri.UnescapeDataString(uri.AbsolutePath) : "/";
+            try
             {
-                throw new ArgumentException(
-                    $"Cannot create an icerpc service address with a parameter other than transport and alt-server from URI '{uri}'.",
-                    nameof(uri));
+                CheckPath(_path);
+            }
+            catch (FormatException exception)
+            {
+                throw new ArgumentException($"Invalid path in service address URI '{uri}'.", nameof(uri), exception);
             }
 
-            _path = path;
-            _serverAddress = serverAddress;
-            _altServerAddresses = altServerAddresses;
+            if (uri.Authority.Length > 0)
+            {
+                string? transport = null;
+
+                foreach ((string name, string value) in uri.ParseQuery())
+                {
+                    switch (name)
+                    {
+                        case "transport":
+                            transport = transport is null
+                                ? value
+                                : throw new ArgumentException(
+                                    $"Duplicate transport parameter in URI '{uri}'.",
+                                    nameof(uri));
+                            break;
+
+                        case "alt-server":
+                            _altServerAddresses = _altServerAddresses.AddRange(ParseAltServerAddresses(uri, value));
+                            break;
+
+                        default:
+                            throw new ArgumentException(
+                                $"Cannot create an icerpc service address with a parameter other than transport and alt-server from URI '{uri}'.",
+                                nameof(uri));
+                    }
+                }
+                _serverAddress = ParseServerAddress(
+                    uri,
+                    Protocol.IceRpc,
+                    transport,
+                    ImmutableDictionary<string, string>.Empty);
+            }
+            else if (uri.Query.Length > 1)
+            {
+                throw new ArgumentException(
+                    $"Cannot create an icerpc service address with a parameter and without a server address from URI '{uri}'.",
+                    nameof(uri));
+            }
         }
 
         /// <summary>Determines whether the specified service address is equal to this service address.</summary>
@@ -620,111 +695,59 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
         return altServerAddresses;
     }
 
-    /// <summary>Parses a service address URI into its components.</summary>
-    /// <returns>The percent-decoded path, the server addresses, the query parameters other than alt-server and
-    /// transport, and the percent-decoded fragment without its leading <c>#</c>. With an authority, an ice main server
-    /// address also carries the query parameters.</returns>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="uri" /> is not an absolute URI with the scheme
-    /// of <paramref name="protocol" />, or when its path, authority or query is not valid for a service address.
-    /// </exception>
-    private static (string Path, ServerAddress? ServerAddress, ImmutableList<ServerAddress> AltServerAddresses, ImmutableDictionary<string, string> QueryParams, string Fragment) ParseUri(
-        Uri uri,
-        Protocol protocol)
+    /// <summary>Parses the value of an alt-server parameter of a service address URI.</summary>
+    private static IEnumerable<ServerAddress> ParseAltServerAddresses(Uri uri, string value)
     {
-        if (!uri.IsAbsoluteUri || uri.Scheme != protocol.Name)
+        foreach (string entry in value.Split(','))
         {
-            throw new ArgumentException($"Cannot create an {protocol} service address from URI '{uri}'.", nameof(uri));
-        }
-
-        // The AbsolutePath is empty for a URI such as "icerpc:"
-        string path = uri.AbsolutePath.Length > 0 ? Uri.UnescapeDataString(uri.AbsolutePath) : "/";
-        try
-        {
-            CheckPath(path);
-        }
-        catch (FormatException exception)
-        {
-            throw new ArgumentException($"Invalid path in service address URI '{uri}'.", nameof(uri), exception);
-        }
-        string fragment = uri.Fragment.Length > 0 ? Uri.UnescapeDataString(uri.Fragment[1..]) : "";
-
-        ImmutableDictionary<string, string> queryParams;
-        string? altServerValue;
-        string? transport;
-        try
-        {
-            (queryParams, altServerValue, transport) = uri.ParseQuery();
-        }
-        catch (FormatException exception)
-        {
-            throw new ArgumentException($"Cannot parse query of service address URI '{uri}'.", nameof(uri), exception);
-        }
-
-        ServerAddress? serverAddress = null;
-        ImmutableList<ServerAddress> altServerAddresses = ImmutableList<ServerAddress>.Empty;
-
-        if (uri.Authority.Length > 0)
-        {
-            if (uri.UserInfo.Length > 0)
-            {
-                throw new ArgumentException("Cannot create a server address with a user info.", nameof(uri));
-            }
-
-            string host = uri.IdnHost;
-            Debug.Assert(host.Length > 0); // the IdnHost provided by Uri is never empty
-            ushort port = uri.Port == -1 ? protocol.DefaultPort : checked((ushort)uri.Port);
-
+            ServerAddress serverAddress;
             try
             {
-                // The init accessors validate host, transport and queryParams.
-                serverAddress = new ServerAddress(protocol)
-                {
-                    Host = host,
-                    Port = port,
-                    Transport = transport,
-                    Params = queryParams
-                };
+                // In an entry, '$' separates the parameters of an ice server address. The server address constructor
+                // expects '&'.
+                serverAddress = new ServerAddress(new Uri($"{uri.Scheme}://{entry}".Replace('$', '&')));
             }
-            catch (ArgumentException exception)
+            catch (Exception exception) when (exception is UriFormatException or ArgumentException)
             {
                 throw new ArgumentException(
-                    $"Invalid server address in service address URI '{uri}'.",
+                    $"Invalid alt-server '{entry}' in service address URI '{uri}'.",
                     nameof(uri),
                     exception);
             }
-
-            if (altServerValue is not null)
-            {
-                // Split and parse recursively each server address
-                foreach (string serverAddressStr in altServerValue.Split(','))
-                {
-                    // The separator for server address parameters in alt-server is $, so we replace these '$' by '&'
-                    // before sending the string (Uri) to the server address constructor which uses '&' as separator.
-                    // Only ice needs this replacement: transport is the only query parameter of an icerpc server
-                    // address.
-                    try
-                    {
-                        var altUri = new Uri($"{uri.Scheme}://{serverAddressStr}".Replace('$', '&'));
-                        altServerAddresses = altServerAddresses.Add(new ServerAddress(altUri));
-                    }
-                    catch (Exception exception) when (exception is UriFormatException or ArgumentException)
-                    {
-                        throw new ArgumentException(
-                            $"Invalid alt-server '{serverAddressStr}' in service address URI '{uri}'.",
-                            nameof(uri),
-                            exception);
-                    }
-                }
-            }
+            yield return serverAddress;
         }
-        else if (altServerValue is not null || transport is not null)
+    }
+
+    /// <summary>Creates the main server address of a service address from the authority of its URI.</summary>
+    private static ServerAddress ParseServerAddress(
+        Uri uri,
+        Protocol protocol,
+        string? transport,
+        ImmutableDictionary<string, string> serverAddressParams)
+    {
+        if (uri.UserInfo.Length > 0)
+        {
+            throw new ArgumentException("Cannot create a server address with a user info.", nameof(uri));
+        }
+
+        try
+        {
+            // The init accessors validate the host, the transport and the parameters.
+            return new ServerAddress(protocol)
+            {
+                Host = uri.IdnHost,
+                Port = uri.Port == -1 ? protocol.DefaultPort : checked((ushort)uri.Port),
+                Transport = transport,
+                Params = serverAddressParams
+            };
+        }
+        catch (ArgumentException exception)
         {
             throw new ArgumentException(
-                $"Cannot create a service address without a server address from URI '{uri}'.",
-                nameof(uri));
+                $"Invalid server address in service address URI '{uri}'.",
+                nameof(uri),
+                exception);
         }
-
-        return (path, serverAddress, altServerAddresses, queryParams, fragment);
     }
 
     private ServiceAddress(object value) => _value = value;

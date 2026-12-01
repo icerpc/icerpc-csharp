@@ -116,6 +116,7 @@ public class ServerAddressTests
     [TestCase("icerpc://host:10000?=bar")] // empty param name
     [TestCase("icerpc://host:10000?foo=bar")] // icerpc server address parameter
     [TestCase("icerpc://host:10000?transport=tcp&transport=quic")] // duplicate transport
+    [TestCase("icerpc://host:10000??transport=tcp")] // parameter name starts with ?
     [TestCase("icerpc://host:10000?transport=")] // empty transport name
     [TestCase("icerpc://host:10000?transport=tcp$foo")] // invalid character in transport name
     [TestCase("icerpc://host:10000?transport=tcp,quic")] // invalid character in transport name

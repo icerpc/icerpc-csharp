@@ -190,6 +190,7 @@ public class ServiceAddressTests
             "icerpc:path",                  // bad path
             "icerpc:/host/path#fragment",   // bad fragment
             "icerpc:/path#fragment",        // bad fragment
+            "icerpc://host/path#",          // empty fragment
             "icerpc://user@host/path",      // bad user info
             "icerpc://_host/path",          // invalid host
             "icerpc://host/path?alt-server=_host", // invalid alt-server host
@@ -201,6 +202,7 @@ public class ServiceAddressTests
             "ice:/path?transport=tcp",      // transport without a server address
             "icerpc://host/path?foo=bar",   // icerpc server address parameter
             "icerpc://host/path?transport=tcp&transport=quic", // duplicate transport
+            "icerpc://host/path??transport=tcp", // parameter name starts with ?
             "icerpc://host/path?transport=tcp$foo", // invalid character in transport name
             "icerpc://host/path?transport=tcp,quic", // invalid character in transport name
             "ice://host/path?foo=bar&foo=baz", // duplicate server address parameter

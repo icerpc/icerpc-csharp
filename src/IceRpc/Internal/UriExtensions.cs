@@ -1,60 +1,24 @@
 // Copyright (c) ZeroC, Inc.
 
-using System.Collections.Immutable;
-
 namespace IceRpc.Internal;
 
 /// <summary>Extension methods for <see cref="Uri" />.</summary>
 internal static class UriExtensions
 {
-    /// <summary>Parses the query portion of a URI into a dictionary of name/value, with percent-decoded values. The
-    /// value of the alt-server and transport parameters, if set, are returned separately and as is.</summary>
-    /// <exception cref="FormatException">Thrown when a parameter name is empty, or when a parameter other than
-    /// alt-server appears more than once.</exception>
-    internal static (ImmutableDictionary<string, string> QueryParams, string? AltServerValue, string? TransportValue) ParseQuery(
-        this Uri uri)
+    /// <summary>Splits the query of a URI into its parameters: <c>&amp;</c> separates the parameters, and the first
+    /// <c>=</c> of a parameter separates its name from its value.</summary>
+    /// <returns>The name and the value of each parameter, as they are in the URI. The value of a parameter without
+    /// <c>=</c> is empty.</returns>
+    internal static IEnumerable<(string Name, string Value)> ParseQuery(this Uri uri)
     {
-        if (uri.Query.Length < 2)
+        // The Query of a URI with an empty query is "?".
+        if (uri.Query.Length > 1)
         {
-            // no query or empty query
-            return (ImmutableDictionary<string, string>.Empty, null, null);
-        }
-        else
-        {
-            ImmutableDictionary<string, string> queryParams = ImmutableDictionary<string, string>.Empty;
-            string? altServer = null;
-            string? transport = null;
-
-            foreach (string p in uri.Query.TrimStart('?').Split('&'))
+            foreach (string param in uri.Query[1..].Split('&'))
             {
-                int equalPos = p.IndexOf('=', StringComparison.Ordinal);
-                string name = equalPos == -1 ? p : p[..equalPos];
-                string value = equalPos == -1 ? "" : p[(equalPos + 1)..];
-
-                if (name == "alt-server")
-                {
-                    altServer = altServer is null ? value : $"{altServer},{value}";
-                }
-                else if (name == "transport")
-                {
-                    transport = transport is null
-                        ? value
-                        : throw new FormatException($"Duplicate transport parameter in URI '{uri.OriginalString}'.");
-                }
-                else if (name.Length == 0)
-                {
-                    throw new FormatException($"Invalid empty query parameter name in URI '{uri.OriginalString}'.");
-                }
-                else if (queryParams.ContainsKey(name))
-                {
-                    throw new FormatException($"Duplicate query parameter '{name}' in URI '{uri.OriginalString}'.");
-                }
-                else
-                {
-                    queryParams = queryParams.Add(name, Uri.UnescapeDataString(value));
-                }
+                int equalPos = param.IndexOf('=', StringComparison.Ordinal);
+                yield return equalPos == -1 ? (param, "") : (param[..equalPos], param[(equalPos + 1)..]);
             }
-            return (queryParams, altServer, transport);
         }
     }
 }
