@@ -61,8 +61,11 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
         }
 
         /// <summary>Gets or initializes the path of this service address.</summary>
-        /// <value>The path of this service address, <c>/category/name</c> or <c>/name</c> for an Ice identity.
-        /// Defaults to <c>/</c>.</value>
+        /// <value>The path of this service address: <c>/</c> followed by the stringified Ice identity, where a
+        /// <c>/</c> in the category or the name is written <c>\/</c>. Defaults to <c>/</c>.</value>
+        /// <remarks>The default path <c>/</c> is valid: sending a request to the null identity is in itself ok. With
+        /// an Ice server, it results in a dispatch exception with status code <see cref="StatusCode.NotFound" />.
+        /// </remarks>
         public string Path
         {
             get => _path;

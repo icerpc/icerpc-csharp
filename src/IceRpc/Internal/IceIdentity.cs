@@ -23,36 +23,10 @@ internal readonly partial record struct IceIdentity
     /// invalid escape sequence, or has more than one unescaped <c>/</c> after the first character.</exception>
     /// <remarks>This method is the reverse of <see cref="ToPath" />. It also accepts a path with a character that
     /// <see cref="ToPath" /> escapes, such as an unescaped quote.</remarks>
-    internal static IceIdentity Parse(string path)
-    {
-        if (path.StartsWith('/', StringComparison.Ordinal))
-        {
-            ReadOnlySpan<char> stringifiedIdentity = path.AsSpan(1);
-            if (stringifiedIdentity.Contains('\\'))
-            {
-                if (TryUnescape(stringifiedIdentity, out IceIdentity result))
-                {
-                    return result;
-                }
-            }
-            else
-            {
-                int slashPos = stringifiedIdentity.IndexOf('/');
-                if (slashPos == -1)
-                {
-                    return new(stringifiedIdentity.ToString(), "");
-                }
-                else if (slashPos == stringifiedIdentity.LastIndexOf('/'))
-                {
-                    ReadOnlySpan<char> name = stringifiedIdentity[(slashPos + 1)..];
-                    return name.Length == 0
-                        ? new("", "")
-                        : new(name.ToString(), stringifiedIdentity[..slashPos].ToString());
-                }
-            }
-        }
-        throw new FormatException($"The path '{path}' is not the path of an Ice identity.");
-    }
+    internal static IceIdentity Parse(string path) =>
+        path.StartsWith('/', StringComparison.Ordinal) && TryUnescape(path.AsSpan(1), out IceIdentity identity)
+            ? identity
+            : throw new FormatException($"The path '{path}' is not the path of an Ice identity.");
 
     /// <summary>Converts this identity into a path.</summary>
     /// <returns><c>/</c> followed by the stringified identity of Ice, in the default <c>Unicode</c> mode of Ice; or
@@ -84,19 +58,39 @@ internal readonly partial record struct IceIdentity
     {
         foreach (char c in value)
         {
-            _ = c switch
+            switch (c)
             {
-                '\\' or '\'' or '"' or '/' => sb.Append('\\').Append(c),
-                '\a' => sb.Append(@"\a"),
-                '\b' => sb.Append(@"\b"),
-                '\f' => sb.Append(@"\f"),
-                '\n' => sb.Append(@"\n"),
-                '\r' => sb.Append(@"\r"),
-                '\t' => sb.Append(@"\t"),
-                '\v' => sb.Append(@"\v"),
-                < ' ' or '\x7F' => sb.Append(@"\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture)),
-                _ => sb.Append(c)
-            };
+                case '\\' or '\'' or '"' or '/':
+                    sb.Append('\\').Append(c);
+                    break;
+                case '\a':
+                    sb.Append(@"\a");
+                    break;
+                case '\b':
+                    sb.Append(@"\b");
+                    break;
+                case '\f':
+                    sb.Append(@"\f");
+                    break;
+                case '\n':
+                    sb.Append(@"\n");
+                    break;
+                case '\r':
+                    sb.Append(@"\r");
+                    break;
+                case '\t':
+                    sb.Append(@"\t");
+                    break;
+                case '\v':
+                    sb.Append(@"\v");
+                    break;
+                case < ' ' or '\x7F':
+                    sb.Append(@"\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                    break;
+                default:
+                    sb.Append(c);
+                    break;
+            }
         }
     }
 
