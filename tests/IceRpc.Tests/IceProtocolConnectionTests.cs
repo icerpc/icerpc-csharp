@@ -169,6 +169,32 @@ public sealed class IceProtocolConnectionTests
         Assert.That(readResult.Buffer.IsEmpty, Is.True);
     }
 
+    /// <summary>Verifies that the path of a request is sent as an Ice identity, and converted back into the same path.
+    /// </summary>
+    [TestCase("/greeter")]
+    [TestCase(@"/a\/b/café au lait")]
+    public async Task Request_path_is_sent_as_an_identity(string path)
+    {
+        // Arrange
+        using var dispatcher = new TestDispatcher();
+
+        await using ServiceProvider provider = new ServiceCollection()
+            .AddProtocolTest(Protocol.Ice, dispatcher)
+            .BuildServiceProvider(validateScopes: true);
+
+        ClientServerProtocolConnection sut = provider.GetRequiredService<ClientServerProtocolConnection>();
+        await sut.ConnectAsync();
+
+        using var request = new OutgoingRequest(new ServiceAddress.Ice { Path = path });
+
+        // Act
+        _ = await sut.Client.InvokeAsync(request);
+
+        // Assert
+        IncomingRequest incomingRequest = await dispatcher.DispatchStart;
+        Assert.That(incomingRequest.Path, Is.EqualTo(path));
+    }
+
     /// <summary>Verifies that the fragment of a request is sent as is: it is the Ice facet.</summary>
     [Test]
     public async Task Request_fragment_is_sent_as_is()

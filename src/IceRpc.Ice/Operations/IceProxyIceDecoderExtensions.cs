@@ -24,8 +24,10 @@ public static class IceProxyIceDecoderExtensions
     /// options.</remarks>
     public static TProxy? DecodeProxy<TProxy>(this ref IceDecoder decoder) where TProxy : struct, IIceProxy
     {
-        string path = new Identity(ref decoder).ToPath();
-        return path != "/" ? CreateProxy<TProxy>(decoder.DecodeServiceAddress(path), decoder.DecodingContext) : null;
+        var identity = new IceIdentity(ref decoder);
+        return identity.Name.Length > 0
+            ? CreateProxy<TProxy>(decoder.DecodeServiceAddress(identity), decoder.DecodingContext)
+            : null;
     }
 
     private static TProxy CreateProxy<TProxy>(ServiceAddress serviceAddress, object? decodingContext)
@@ -144,9 +146,9 @@ public static class IceProxyIceDecoderExtensions
 
     /// <summary>Decodes a service address encoded with the Ice encoding.</summary>
     /// <param name="decoder">The Ice decoder.</param>
-    /// <param name="path">The decoded path.</param>
+    /// <param name="identity">The decoded identity.</param>
     /// <returns>The decoded service address.</returns>
-    private static ServiceAddress.Ice DecodeServiceAddress(this ref IceDecoder decoder, string path)
+    private static ServiceAddress.Ice DecodeServiceAddress(this ref IceDecoder decoder, IceIdentity identity)
     {
         // With the Ice encoding, a service address is encoded as a kind of discriminated union with:
         // - Identity
@@ -197,7 +199,7 @@ public static class IceProxyIceDecoderExtensions
         }
 
         return new ServiceAddress.Ice(
-            path,
+            identity,
             serverAddress,
             altServerAddresses.ToImmutableList(),
             adapterId,
