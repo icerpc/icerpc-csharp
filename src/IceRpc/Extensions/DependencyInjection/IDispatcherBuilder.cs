@@ -23,7 +23,7 @@ public interface IDispatcherBuilder
     /// <typeparam name="TService">The type of the DI service that will handle the requests. The implementation of this
     /// service must implement <see cref="IDispatcher" />.</typeparam>
     /// <param name="path">The path of this route. It must match exactly the path of the request. In particular, it
-    /// must start with a <c>/</c>.</param>
+    /// must start with a <c>/</c> and not with <c>//</c>.</param>
     /// <exception cref="FormatException">Thrown when <paramref name="path" /> is not a valid path.</exception>
     /// <returns>This builder.</returns>
     /// <remarks>With Slice, it is common for <typeparamref name="TService" /> to correspond to a generated

@@ -52,14 +52,15 @@ public sealed class Router : IDispatcher
     public Router() => _dispatcher = new Lazy<IDispatcher>(CreateDispatchPipeline);
 
     /// <summary>Constructs a router with an absolute prefix.</summary>
-    /// <param name="absolutePrefix">The absolute prefix of the new router. It must start with a <c>/</c>.</param>
+    /// <param name="absolutePrefix">The absolute prefix of the new router. It must start with a <c>/</c> and not
+    /// with <c>//</c>.</param>
     /// <exception cref="FormatException">Thrown when <paramref name="absolutePrefix" /> is not a valid path.
     /// </exception>
     public Router(string absolutePrefix)
         : this()
     {
         ServiceAddress.CheckPath(absolutePrefix);
-        absolutePrefix = NormalizePrefix(absolutePrefix);
+        absolutePrefix = TrimTrailingSlashes(absolutePrefix);
         AbsolutePrefix = absolutePrefix.Length > 1 ? absolutePrefix : "";
     }
 
@@ -72,7 +73,7 @@ public sealed class Router : IDispatcher
     /// <summary>Registers a route with a path. If there is an existing route at the same path, it is replaced.
     /// </summary>
     /// <param name="path">The path of this route. It must match exactly the path of the request. In particular, it
-    /// must start with a <c>/</c>.</param>
+    /// must start with a <c>/</c> and not with <c>//</c>.</param>
     /// <param name="dispatcher">The target of this route. It is typically a service.</param>
     /// <returns>This router.</returns>
     /// <exception cref="FormatException">Thrown when <paramref name="path" /> is not a valid path.</exception>
@@ -109,7 +110,7 @@ public sealed class Router : IDispatcher
                 $"Cannot call {nameof(Mount)} after calling {nameof(IDispatcher.DispatchAsync)}.");
         }
         ServiceAddress.CheckPath(prefix);
-        prefix = NormalizePrefix(prefix);
+        prefix = TrimTrailingSlashes(prefix);
         _prefixMatchRoutes[prefix] = dispatcher;
         return this;
     }
@@ -135,8 +136,8 @@ public sealed class Router : IDispatcher
     /// <returns>A string that represents this router.</returns>
     public override string ToString() => AbsolutePrefix.Length > 0 ? $"router({AbsolutePrefix})" : "router";
 
-    // Trim trailing slashes but keep the leading slash.
-    private static string NormalizePrefix(string prefix)
+    // Keeps the leading slash.
+    private static string TrimTrailingSlashes(string prefix)
     {
         if (prefix.Length > 1)
         {
@@ -179,7 +180,7 @@ public sealed class Router : IDispatcher
                 else
                 {
                     // Then a prefix match
-                    string prefix = NormalizePrefix(path);
+                    string prefix = TrimTrailingSlashes(path);
 
                     foreach (int _ in Enumerable.Range(0, MaxSegments))
                     {
@@ -195,7 +196,7 @@ public sealed class Router : IDispatcher
 
                         // Cut last segment
                         int lastSlashPos = prefix.LastIndexOf('/', StringComparison.Ordinal);
-                        prefix = lastSlashPos > 0 ? NormalizePrefix(prefix[..lastSlashPos]) : "/";
+                        prefix = lastSlashPos > 0 ? TrimTrailingSlashes(prefix[..lastSlashPos]) : "/";
                         // and try again with the new shorter prefix
                     }
                     return new(new OutgoingResponse(request, StatusCode.InvalidData, "Too many segments in path."));

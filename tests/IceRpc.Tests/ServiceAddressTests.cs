@@ -212,7 +212,7 @@ public class ServiceAddressTests
             "ice://host/s1/s2/s3",          // too many slashes in path
             "icerpc://host//identity",      // path starts with //
             "ice://host//identity",         // path starts with //
-            "icerpc://host/%2Fidentity",    // path starts with //
+            "icerpc://host/%2Fa",           // path starts with //
             "icerpc:////identity",          // path starts with //
             "ice:/path?alt-server=foo",     // alt-server service address parameter
             "ice:/path?adapter-id",         // empty adapter-id
