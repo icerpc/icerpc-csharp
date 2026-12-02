@@ -189,11 +189,11 @@ public class RouterTests
     [TestCase("/foo//bar//baz", "/foo//bar//baz")]
     [TestCase("/foo//bar//baz//", "/foo//bar//baz")]
     [TestCase("/", "")]
-    public void Router_normalizes_the_prefix(string prefix, string normalizedPrefix)
+    public void Router_removes_trailing_slashes_from_prefix(string prefix, string expected)
     {
         var router = new Router(prefix);
 
-        Assert.That(router.AbsolutePrefix, Is.EqualTo(normalizedPrefix));
+        Assert.That(router.AbsolutePrefix, Is.EqualTo(expected));
     }
 
     /// <summary>Verifies that the middleware are called in the expected order before dispatching the request to the
