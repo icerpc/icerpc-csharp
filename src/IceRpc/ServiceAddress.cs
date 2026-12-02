@@ -51,11 +51,6 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                     throw new InvalidOperationException(
                         $"Cannot clear {nameof(ServerAddress)} when {nameof(AltServerAddresses)} is not empty.");
                 }
-                else if (_path.StartsWith("//", StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException(
-                        $"Cannot clear {nameof(ServerAddress)} when {nameof(Path)} starts with '//'.");
-                }
                 _serverAddress = value;
             }
         }
@@ -79,11 +74,6 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                 catch (FormatException exception)
                 {
                     throw new ArgumentException("Invalid path.", nameof(value), exception);
-                }
-                if (_serverAddress is null && value.StartsWith("//", StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException(
-                        $"Cannot set a {nameof(Path)} that starts with '//' on a service address without a server address.");
                 }
                 _path = value;
             }
@@ -264,17 +254,13 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                     throw new InvalidOperationException(
                         $"Cannot clear {nameof(ServerAddress)} when {nameof(AltServerAddresses)} is not empty.");
                 }
-                else if (_path.StartsWith("//", StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException(
-                        $"Cannot clear {nameof(ServerAddress)} when {nameof(Path)} starts with '//'.");
-                }
                 _serverAddress = value;
             }
         }
 
         /// <summary>Gets or initializes the path of this service address.</summary>
-        /// <value>The path of this service address. Defaults to <c>/</c>.</value>
+        /// <value>The path of this service address: a string that starts with <c>/</c> and not with <c>//</c>.
+        /// Defaults to <c>/</c>.</value>
         public string Path
         {
             get => _path;
@@ -288,11 +274,6 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                 catch (FormatException exception)
                 {
                     throw new ArgumentException("Invalid path.", nameof(value), exception);
-                }
-                if (_serverAddress is null && value.StartsWith("//", StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException(
-                        $"Cannot set a {nameof(Path)} that starts with '//' on a service address without a server address.");
                 }
                 _path = value;
             }
@@ -562,14 +543,14 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
         return value is not null;
     }
 
-    /// <summary>Checks if <paramref name="path" /> starts with a <c>/</c>.</summary>
+    /// <summary>Checks if <paramref name="path" /> starts with <c>/</c> and not with <c>//</c>.</summary>
     /// <param name="path">The path to check.</param>
     /// <exception cref="FormatException">Thrown when the path is not valid.</exception>
     internal static void CheckPath(string path)
     {
-        if (path.Length == 0 || path[0] != '/')
+        if (!path.StartsWith('/', StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
         {
-            throw new FormatException($"Invalid path '{path}'; a valid path starts with '/'.");
+            throw new FormatException($"Invalid path '{path}'; a valid path starts with '/' and not with '//'.");
         }
     }
 
@@ -657,6 +638,14 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
 
         // The AbsolutePath is empty for a URI such as "icerpc:"
         string path = uri.AbsolutePath.Length > 0 ? Uri.UnescapeDataString(uri.AbsolutePath) : "/";
+        try
+        {
+            CheckPath(path);
+        }
+        catch (FormatException exception)
+        {
+            throw new ArgumentException($"Invalid path in service address URI '{uri}'.", nameof(uri), exception);
+        }
         string fragment = uri.Fragment.Length > 0 ? Uri.UnescapeDataString(uri.Fragment[1..]) : "";
 
         ImmutableDictionary<string, string> queryParams;
@@ -728,20 +717,11 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                 }
             }
         }
-        else
+        else if (altServerValue is not null || transport is not null)
         {
-            if (!path.StartsWith('/', StringComparison.Ordinal) ||
-                path.StartsWith("//", StringComparison.Ordinal))
-            {
-                throw new ArgumentException($"Invalid path in service address URI '{uri}'.", nameof(uri));
-            }
-
-            if (altServerValue is not null || transport is not null)
-            {
-                throw new ArgumentException(
-                    $"Cannot create a service address without a server address from URI '{uri}'.",
-                    nameof(uri));
-            }
+            throw new ArgumentException(
+                $"Cannot create a service address without a server address from URI '{uri}'.",
+                nameof(uri));
         }
 
         return (path, serverAddress, altServerAddresses, queryParams, fragment);

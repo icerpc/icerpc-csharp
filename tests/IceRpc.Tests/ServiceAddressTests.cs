@@ -208,8 +208,10 @@ public class ServiceAddressTests
             "ice://host/path?=bar",         // empty parameter name
             "ice:/path?adapter-id=foo&adapter-id=bar", // duplicate adapter-id
             "ice://host/s1/s2/s3",          // too many slashes in path
-            "icerpc:////identity",          // path starts with // without a server address
-            "ice:////identity",             // path starts with // without a server address
+            "icerpc://host//identity",      // path starts with //
+            "ice://host//identity",         // path starts with //
+            "icerpc://host/%2Fa",           // path starts with //
+            "icerpc:////identity",          // path starts with //
             "ice:/path?alt-server=foo",     // alt-server service address parameter
             "ice:/path?adapter-id",         // empty adapter-id
             "ice:/path?adapter-id=foo&foo", // extra parameter
@@ -232,16 +234,14 @@ public class ServiceAddressTests
             ("ice://host.zeroc.com/identity?xyz=true", "/identity", ""),
             ("ice://host/cat/", "/cat/", ""),
             ("ice://host/", "/", ""),
-            ("ice://host//", "//", ""),
             ("ice:/path?adapter-id=foo", "/path", ""),
             ("icerpc://host.zeroc.com", "/", ""),
             ("icerpc://host.zeroc.com:1000/category/name", "/category/name", ""),
             ("icerpc://host.zeroc.com:1000/loc0/loc1/category/name", "/loc0/loc1/category/name", ""),
             ("icerpc://host.zeroc.com/category/name%20with%20space", "/category/name with space", ""),
             ("icerpc://host.zeroc.com/category/name with space", "/category/name with space", ""),
-            ("icerpc://host.zeroc.com//identity", "//identity", ""),
-            ("icerpc://host.zeroc.com//identity?alt-server=host2.zeroc.com", "//identity", ""),
-            ("icerpc://host.zeroc.com//identity?alt-server=host2.zeroc.com:10000", "//identity", ""),
+            ("icerpc://host.zeroc.com/identity?alt-server=host2.zeroc.com", "/identity", ""),
+            ("icerpc://host.zeroc.com/identity?alt-server=host2.zeroc.com:10000", "/identity", ""),
             ("icerpc://[::1]:10000/identity?alt-server=host1:10000,host2,host3,host4", "/identity", ""),
             ("ice://host1/identity?transport=tcp&t=30000&alt-server=host2?transport=ssl$t=60000$z,host3?z", "/identity", ""),
             ("ice://host1/identity?alt-server=host2?x=a%24b$y=c%2Cd,host3", "/identity", ""),
@@ -250,7 +250,6 @@ public class ServiceAddressTests
              ""),
             ("ice:/location/identity#facet", "/location/identity", "facet"),
             ("ice:///location/identity#facet", "/location/identity", "facet"), // we tolerate an empty host
-            ("icerpc://host.zeroc.com//identity", "//identity", ""),
             ("ice://host.zeroc.com/\x7f€$%/!#$'()*+,:;=@[] %2F", "/\x7f€$%/!", "$'()*+,:;=@[] /"),
             ("ice://host.zeroc.com/foo##", "/foo", "#"),
             ("ice://host.zeroc.com/identity#\x7f€$%/!$'()*+,:;=@[] %2F", "/identity", "\x7f€$%/!$'()*+,:;=@[] /"),
@@ -410,41 +409,6 @@ public class ServiceAddressTests
         Assert.That(() => serviceAddress with { ServerAddress = null }, Throws.InvalidOperationException);
     }
 
-    /// <summary>Verifies that the path of a service address without a server address cannot start with //.</summary>
-    [TestCase("icerpc")]
-    [TestCase("ice")]
-    public void Cannot_set_double_slash_path_on_a_service_address_without_a_server_address(string protocol)
-    {
-        var serviceAddress = new ServiceAddress(Protocol.Parse(protocol));
-
-        Assert.That(() => serviceAddress with { Path = "//foo" }, Throws.InvalidOperationException);
-    }
-
-    /// <summary>Verifies that the server address cannot be cleared when the path starts with //.</summary>
-    [TestCase("icerpc://localhost//foo")]
-    [TestCase("ice://localhost//foo")]
-    public void Cannot_clear_server_address_when_path_starts_with_double_slash(Uri uri)
-    {
-        var serviceAddress = new ServiceAddress(uri);
-
-        Assert.That(() => serviceAddress with { ServerAddress = null }, Throws.InvalidOperationException);
-    }
-
-    /// <summary>Verifies that a with expression cannot produce a service address without a server address and with a
-    /// path that starts with //, whichever property it sets first.</summary>
-    [Test]
-    public void With_expression_cannot_produce_double_slash_path_without_server_address()
-    {
-        var serviceAddress = new ServiceAddress(new Uri("icerpc://localhost/foo"));
-
-        Assert.That(
-            () => serviceAddress with { Path = "//foo", ServerAddress = null },
-            Throws.InvalidOperationException);
-        Assert.That(
-            () => serviceAddress with { ServerAddress = null, Path = "//foo" },
-            Throws.InvalidOperationException);
-    }
-
     /// <summary>Verifies that the adapter ID cannot be set when the service address has a server address.</summary>
     [Test]
     public void Cannot_set_adapter_id_on_a_service_address_with_a_server_address()
@@ -494,7 +458,9 @@ public class ServiceAddressTests
     }
 
     [TestCase("icerpc", "foo")]
+    [TestCase("icerpc", "//foo")]
     [TestCase("ice", "/a/b/c")]
+    [TestCase("ice", "//foo")]
     public void Invalid_path_throws_exception(string protocol, string path)
     {
         // Arrange
