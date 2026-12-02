@@ -52,7 +52,8 @@ public sealed class Router : IDispatcher
     public Router() => _dispatcher = new Lazy<IDispatcher>(CreateDispatchPipeline);
 
     /// <summary>Constructs a router with an absolute prefix.</summary>
-    /// <param name="absolutePrefix">The absolute prefix of the new router. It must start with a <c>/</c>.</param>
+    /// <param name="absolutePrefix">The absolute prefix of the new router. It must start with a <c>/</c> and not
+    /// with <c>//</c>.</param>
     /// <exception cref="FormatException">Thrown when <paramref name="absolutePrefix" /> is not a valid path.
     /// </exception>
     public Router(string absolutePrefix)
@@ -72,7 +73,7 @@ public sealed class Router : IDispatcher
     /// <summary>Registers a route with a path. If there is an existing route at the same path, it is replaced.
     /// </summary>
     /// <param name="path">The path of this route. It must match exactly the path of the request. In particular, it
-    /// must start with a <c>/</c>.</param>
+    /// must start with a <c>/</c> and not with <c>//</c>.</param>
     /// <param name="dispatcher">The target of this route. It is typically a service.</param>
     /// <returns>This router.</returns>
     /// <exception cref="FormatException">Thrown when <paramref name="path" /> is not a valid path.</exception>
