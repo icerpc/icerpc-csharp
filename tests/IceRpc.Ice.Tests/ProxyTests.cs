@@ -47,6 +47,7 @@ public class ProxyTests
     [TestCase("a b")]
     [TestCase("[::1]")]
     [TestCase("münchen-")] // no ASCII form - cspell:disable-line
+    [TestCase("a\uFF0Fb")] // fullwidth solidus
     public void Decode_proxy_with_invalid_host_throws_invalid_data(string host)
     {
         var serviceAddress = new ServiceAddress.Ice

@@ -87,7 +87,9 @@ public readonly record struct ServerAddress
     }
 
     /// <summary>Gets the mapping that gives the ASCII form of an internationalized DNS name.</summary>
-    internal static IdnMapping IdnMapping { get; } = new();
+    /// <remarks>Without the STD3 rules, the ASCII form of a name can have a URI delimiter: the fullwidth solidus
+    /// (U+FF0F) gives <c>/</c>.</remarks>
+    internal static IdnMapping IdnMapping { get; } = new() { UseStd3AsciiRules = true };
 
     private static readonly SearchValues<char> _validInName =
         SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.");
@@ -227,7 +229,7 @@ public readonly record struct ServerAddress
         else
         {
             // CheckHostName accepts an internationalized name that has no ASCII form, such as a name that ends with
-            // a hyphen.
+            // a hyphen or has a fullwidth solidus.
             try
             {
                 _ = IdnMapping.GetAscii(host);

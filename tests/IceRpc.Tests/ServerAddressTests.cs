@@ -290,6 +290,8 @@ public class ServerAddressTests
     [TestCase("_host")]
     [TestCase("[::1]")]
     [TestCase("münchen-")] // no ASCII form - cspell:disable-line
+    [TestCase("a\uFF0Fb")] // fullwidth solidus
+    [TestCase("a\u3000b")] // ideographic space
     public void Setting_invalid_server_address_host_fails(string host)
     {
         var serverAddress = new ServerAddress(new Uri("icerpc://localhost"));
