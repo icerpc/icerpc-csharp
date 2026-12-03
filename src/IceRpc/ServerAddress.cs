@@ -23,22 +23,16 @@ public readonly record struct ServerAddress
     /// <summary>Gets or initializes the host.</summary>
     /// <value>The host of this server address. Defaults to <c>::0</c> meaning that the server will listen on all the
     /// network interfaces. This default value is parsed into <see cref="IPAddress.IPv6Any" />.</value>
-    /// <remarks>When you initialize this property with a bracketed IPv6 address such as <c>[::1]</c>, the brackets
-    /// are stripped: the property value is the IPv6 address without brackets.</remarks>
+    /// <remarks>An IPv6 address has no brackets: <c>::1</c>, not <c>[::1]</c>.</remarks>
     public string Host
     {
         get => _host;
 
         init
         {
-            if (Uri.CheckHostName(value) == UriHostNameType.Unknown)
-            {
-                throw new ArgumentException($"Cannot set {nameof(Host)} to '{value}'.", nameof(value));
-            }
-            // A value that starts with '[' is necessarily a well-formed bracketed IPv6 address: for any other value
-            // with brackets, including mismatched brackets, CheckHostName returns Unknown. We store the address
-            // without the brackets, like the Uri constructor does.
-            _host = value.StartsWith('[', StringComparison.Ordinal) ? value[1..^1] : value;
+            _host = IsValidHost(value)
+                ? value
+                : throw new ArgumentException($"Cannot set {nameof(Host)} to '{value}'.", nameof(value));
         }
     }
 
@@ -91,6 +85,11 @@ public readonly record struct ServerAddress
             _params = value;
         }
     }
+
+    /// <summary>Gets the mapping that gives the ASCII form of an internationalized DNS name.</summary>
+    /// <remarks>Without the STD3 rules, the ASCII form of a name can have a URI delimiter: the fullwidth solidus
+    /// (U+FF0F) gives <c>/</c>.</remarks>
+    internal static IdnMapping IdnMapping { get; } = new() { UseStd3AsciiRules = true };
 
     private static readonly SearchValues<char> _validInName =
         SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.");
@@ -205,12 +204,43 @@ public readonly record struct ServerAddress
     public override int GetHashCode() => HashCode.Combine(Protocol, Host, Port, Transport, Params.Count);
 
     /// <summary>Converts this server address into a string.</summary>
-    /// <returns>The string representation of this server address.</returns>
+    /// <returns>The URI of this server address. This URI has the host in its canonical form, whatever the spelling
+    /// of <see cref="Host" />: a DNS name in lowercase, an internationalized name in its ASCII form, and an IPv6
+    /// address in the form of RFC 5952.</returns>
     public override string ToString() => new StringBuilder().AppendServerAddress(this).ToString();
 
     /// <summary>Converts this server address into a URI.</summary>
     /// <returns>The URI.</returns>
     public Uri ToUri() => new(ToString(), UriKind.Absolute);
+
+    /// <summary>Checks if <paramref name="host" /> is a host that a server address can hold and write in its URI: a
+    /// DNS name or an IP address, without brackets.</summary>
+    internal static bool IsValidHost(string host)
+    {
+        // CheckHostName accepts a bracketed IPv6 address.
+        if (host.StartsWith('[', StringComparison.Ordinal) || Uri.CheckHostName(host) == UriHostNameType.Unknown)
+        {
+            return false;
+        }
+        else if (Ascii.IsValid(host))
+        {
+            return true;
+        }
+        else
+        {
+            // CheckHostName accepts an internationalized name that has no ASCII form, such as a name that ends with
+            // a hyphen or has a fullwidth solidus.
+            try
+            {
+                _ = IdnMapping.GetAscii(host);
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+    }
 
     /// <summary>Checks that the parameter names are valid names other than <c>alt-server</c> and <c>transport</c>.
     /// </summary>

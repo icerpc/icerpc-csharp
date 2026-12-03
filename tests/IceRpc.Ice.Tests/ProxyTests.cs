@@ -2,6 +2,7 @@
 
 using IceRpc.Ice.Codec;
 using NUnit.Framework;
+using System.Collections.Immutable;
 using ZeroC.Tests.Common;
 
 namespace IceRpc.Ice.Tests;
@@ -41,6 +42,36 @@ public class ProxyTests
 
         // Act/Assert
         Assert.That(decoder.DecodeIceObjectProxy()?.ServiceAddress, Is.EqualTo(expectedValue ?? value));
+    }
+
+    [TestCase("a b")]
+    [TestCase("[::1]")]
+    [TestCase("münchen-")] // no ASCII form - cspell:disable-line
+    [TestCase("a\uFF0Fb")] // fullwidth solidus
+    public void Decode_proxy_with_invalid_host_throws_invalid_data(string host)
+    {
+        var serviceAddress = new ServiceAddress.Ice
+        {
+            Path = "/hello",
+            ServerAddress = new ServerAddress(
+                Protocol.Ice,
+                host,
+                port: 4061,
+                transport: "tcp",
+                ImmutableDictionary<string, string>.Empty)
+        };
+        var bufferWriter = new MemoryBufferWriter(new byte[256]);
+        var encoder = new IceEncoder(bufferWriter);
+        encoder.EncodeIceObjectProxy(new IceObjectProxy(InvalidInvoker.Instance, (ServiceAddress)serviceAddress));
+
+        // Act/Assert
+        Assert.That(
+            () =>
+            {
+                var decoder = new IceDecoder(bufferWriter.WrittenMemory);
+                _ = decoder.DecodeIceObjectProxy();
+            },
+            Throws.InstanceOf<InvalidDataException>());
     }
 
     [TestCase(2, 0)]
