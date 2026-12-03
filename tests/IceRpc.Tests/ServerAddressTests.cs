@@ -74,11 +74,6 @@ public class ServerAddressTests
              10000,
              null,
              new Dictionary<string, string> { ["xyz"] = "" }),
-            (new Uri("ice://host:10000?xyz&adapter-id=ok"),
-             "host",
-             10000,
-             null,
-             new Dictionary<string, string> { ["xyz"] = "", ["adapter-id"] = "ok" }),
             (new Uri("IceRpc://host:10000"), "host", 10000, null, null),
         };
 
@@ -120,6 +115,7 @@ public class ServerAddressTests
     [TestCase("icerpc://host:10000?transport=")] // empty transport name
     [TestCase("icerpc://host:10000?transport=tcp$foo")] // invalid character in transport name
     [TestCase("icerpc://host:10000?transport=tcp,quic")] // invalid character in transport name
+    [TestCase("ice://host:10000?adapter-id=foo")] // adapter-id is service address only
     [TestCase("ice://host:10000?foo=bar&foo=baz")] // duplicate parameter
     [TestCase("ice://host:10000?foo$bar=baz")] // invalid character in parameter name
     [TestCase("ice://host:10000?foo,bar=baz")] // invalid character in parameter name
@@ -283,6 +279,7 @@ public class ServerAddressTests
     /// <param name="name">The server address parameter name.</param>
     /// <param name="value">The server address parameter value.</param>
     [TestCase("alt-server", "x")]
+    [TestCase("adapter-id", "x")]
     [TestCase("", "value")]
     [TestCase(" name", "value")]
     [TestCase("na$me", "value")]

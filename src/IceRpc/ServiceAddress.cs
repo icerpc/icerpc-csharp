@@ -187,11 +187,15 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                 // Without an authority, the query holds service address parameters; adapter-id is the only one.
                 foreach ((string name, string value) in uri.ParseQuery())
                 {
-                    if (name != "adapter-id" || value.Length == 0 || _adapterId.Length > 0)
+                    if (name != "adapter-id" || value.Length == 0)
                     {
                         throw new ArgumentException(
                             $"Invalid service address parameter '{name}' in URI '{uri}'.",
                             nameof(uri));
+                    }
+                    if (_adapterId.Length > 0)
+                    {
+                        throw new ArgumentException($"Duplicate adapter-id parameter in URI '{uri}'.", nameof(uri));
                     }
                     _adapterId = Uri.UnescapeDataString(value);
                 }
