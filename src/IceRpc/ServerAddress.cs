@@ -62,7 +62,7 @@ public readonly record struct ServerAddress
 
         init
         {
-            _transport = value is null || IsValidName(value)
+            _transport = value is null || IsValidTransportName(value)
                 ? value
                 : throw new ArgumentException($"The value '{value}' is not valid transport name", nameof(value));
         }
@@ -71,8 +71,9 @@ public readonly record struct ServerAddress
     /// <summary>Gets or initializes transport-specific parameters.</summary>
     /// <value>The server address parameters. Defaults to <see cref="ImmutableDictionary{TKey, TValue}.Empty" />.
     /// An icerpc server address has no parameters.</value>
-    /// <remarks>A parameter name consists of one or more ASCII letters, digits, <c>-</c>, <c>_</c> and <c>.</c>. A
-    /// parameter value is a plain string: it is percent-encoded only in the URI of this server address.</remarks>
+    /// <remarks>A parameter name consists of one or more ASCII letters, digits, <c>-</c>, <c>_</c> and <c>.</c>, and
+    /// is not <c>transport</c>, <c>alt-server</c> or <c>adapter-id</c>. A parameter value is a plain string: it is
+    /// percent-encoded only in the URI of this server address.</remarks>
     public ImmutableDictionary<string, string> Params
     {
         get => _params;
@@ -82,7 +83,6 @@ public readonly record struct ServerAddress
             try
             {
                 Protocol.CheckServerAddressParams(value);
-                CheckParams(value);
             }
             catch (FormatException exception)
             {
@@ -92,7 +92,7 @@ public readonly record struct ServerAddress
         }
     }
 
-    private static readonly SearchValues<char> _validInName =
+    private static readonly SearchValues<char> _validInTransportName =
         SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.");
 
     private readonly string _host = "::0";
@@ -176,11 +176,10 @@ public readonly record struct ServerAddress
                 }
             }
 
-            if (_transport is not null && !IsValidName(_transport))
+            if (_transport is not null && !IsValidTransportName(_transport))
             {
                 throw new FormatException($"Invalid transport name '{_transport}'.");
             }
-            CheckParams(_params);
             Protocol.CheckServerAddressParams(_params);
         }
         catch (FormatException exception)
@@ -212,25 +211,8 @@ public readonly record struct ServerAddress
     /// <returns>The URI.</returns>
     public Uri ToUri() => new(ToString(), UriKind.Absolute);
 
-    /// <summary>Checks that the parameter names are valid names other than <c>alt-server</c> and <c>transport</c>.
-    /// </summary>
-    /// <exception cref="FormatException">Thrown when a parameter name is invalid.</exception>
-    private static void CheckParams(ImmutableDictionary<string, string> @params)
-    {
-        foreach (string name in @params.Keys)
-        {
-            if (!IsValidParamName(name))
-            {
-                throw new FormatException($"Invalid parameter name '{name}'.");
-            }
-        }
-    }
-
-    private static bool IsValidName(string name) =>
-        name.Length > 0 && name.AsSpan().IndexOfAnyExcept(_validInName) == -1;
-
-    private static bool IsValidParamName(string name) =>
-        name != "alt-server" && name != "transport" && IsValidName(name);
+    private static bool IsValidTransportName(string name) =>
+        name.Length > 0 && name.AsSpan().IndexOfAnyExcept(_validInTransportName) == -1;
 
     /// <summary>Constructs a server address from a protocol, a host, a port and parsed parameters, without parameter
     /// validation.</summary>

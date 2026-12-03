@@ -199,6 +199,7 @@ public class ServiceAddressTests
             "icerpc://host/path?alt-server=[bad", // invalid alt-server host
             "icerpc:/path?foo=bar",         // icerpc service address parameter
             "icerpc:/path?transport=tcp",   // transport without a server address
+            "icerpc:///path?transport=tcp", // transport with an empty host
             "ice:/path?transport=tcp",      // transport without a server address
             "icerpc://host/path?foo=bar",   // icerpc server address parameter
             "icerpc://host/path?transport=tcp&transport=quic", // duplicate transport
@@ -209,6 +210,8 @@ public class ServiceAddressTests
             "ice://host/path?foo$bar=baz",  // invalid character in server address parameter name
             "ice://host/path?=bar",         // empty parameter name
             "ice:/path?adapter-id=foo&adapter-id=bar", // duplicate adapter-id
+            "ice://host/path?adapter-id=foo", // adapter-id with a server address
+            "ice://host/path?alt-server=host2?adapter-id=foo", // adapter-id in an alt-server
             "ice://host/s1/s2/s3",          // too many slashes in path
             "icerpc://host//identity",      // path starts with //
             "ice://host//identity",         // path starts with //
@@ -252,6 +255,8 @@ public class ServiceAddressTests
              ""),
             ("ice:/location/identity#facet", "/location/identity", "facet"),
             ("ice:///location/identity#facet", "/location/identity", "facet"), // we tolerate an empty host
+            ("icerpc:///greeter", "/greeter", ""), // an empty host is no server address
+            ("icerpc://host/x%FF", "/x%FF", ""), // not the UTF-8 encoding of a character: remains as is
             ("ice://host.zeroc.com/\x7f€$%/!#$'()*+,:;=@[] %2F", "/\x7f€$%/!", "$'()*+,:;=@[] /"),
             ("ice://host.zeroc.com/foo##", "/foo", "#"),
             ("ice://host.zeroc.com/identity#\x7f€$%/!$'()*+,:;=@[] %2F", "/identity", "\x7f€$%/!$'()*+,:;=@[] /"),

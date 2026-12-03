@@ -70,14 +70,16 @@ public class Protocol
     /// <returns>The name of the protocol.</returns>
     public override string ToString() => Name;
 
-    /// <summary>Checks if these server address parameters are valid for this protocol.</summary>
+    /// <summary>Checks if these server address parameters are valid for this protocol. By default, a server address
+    /// has no parameters.</summary>
     /// <param name="serverAddressParams">The server address parameters to check.</param>
     /// <exception cref="FormatException">Thrown when the server address parameters are not valid.</exception>
-    /// <remarks>This method does not and should not check if the parameter names are valid, including the invalid
-    /// empty, alt-server and transport parameter names.</remarks>
     internal virtual void CheckServerAddressParams(ImmutableDictionary<string, string> serverAddressParams)
     {
-        // by default, any dictionary is ok
+        if (serverAddressParams.Count > 0)
+        {
+            throw new FormatException($"An {Name} server address cannot have parameters.");
+        }
     }
 
     /// <summary>Constructs a protocol.</summary>
