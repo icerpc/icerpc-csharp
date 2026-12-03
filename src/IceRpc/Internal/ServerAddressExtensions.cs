@@ -1,6 +1,7 @@
 // Copyright (c) ZeroC, Inc.
 
 using System.Globalization;
+using System.Net;
 using System.Text;
 
 namespace IceRpc.Internal;
@@ -8,7 +9,9 @@ namespace IceRpc.Internal;
 /// <summary>Provides extension methods for <see cref="ServerAddress" />.</summary>
 internal static class ServerAddressExtensions
 {
-    /// <summary>Appends the server address and all its parameters (if any) to this string builder.</summary>
+    /// <summary>Appends the server address and all its parameters (if any) to this string builder. The host is
+    /// written in its canonical form, whatever its spelling in the server address: a DNS name in lowercase, an
+    /// internationalized name in its ASCII form, and an IPv6 address in the form of RFC 5952.</summary>
     /// <param name="sb">The string builder.</param>
     /// <param name="serverAddress">The server address to append.</param>
     /// <param name="path">The path of the server address URI. Use this parameter to start building a service address
@@ -30,15 +33,20 @@ internal static class ServerAddressExtensions
             sb.Append("://");
         }
 
-        if (serverAddress.Host.Contains(':', StringComparison.Ordinal))
+        string host = serverAddress.Host;
+        if (host.Contains(':', StringComparison.Ordinal))
         {
             sb.Append('[');
-            sb.Append(serverAddress.Host);
+            // IPAddress does not keep the text of a zone ID, as in fe80::1%en0.
+            sb.Append(
+                !host.Contains('%', StringComparison.Ordinal) && IPAddress.TryParse(host, out IPAddress? address)
+                    ? address.ToString()
+                    : host);
             sb.Append(']');
         }
         else
         {
-            sb.Append(serverAddress.Host);
+            sb.Append((Ascii.IsValid(host) ? host : ServerAddress.IdnMapping.GetAscii(host)).ToLowerInvariant());
         }
 
         if (serverAddress.Port != serverAddress.Protocol.DefaultPort)

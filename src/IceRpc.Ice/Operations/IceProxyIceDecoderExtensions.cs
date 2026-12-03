@@ -211,9 +211,7 @@ public static class IceProxyIceDecoderExtensions
     {
         var body = new TcpServerAddressBody(ref decoder);
 
-        // The host name in an Ice tcp/ssl server address is never bracketed, even when it's an IPv6 address.
-        if (body.Host.StartsWith('[', StringComparison.Ordinal) ||
-            Uri.CheckHostName(body.Host) == UriHostNameType.Unknown)
+        if (!ServerAddress.IsValidHost(body.Host))
         {
             throw new InvalidDataException($"Received service address with invalid host '{body.Host}'.");
         }

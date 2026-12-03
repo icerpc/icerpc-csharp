@@ -160,20 +160,39 @@ public class ServerAddressTests
         Assert.That(serverAddress.Params, Is.EquivalentTo(parameters));
     }
 
-    /// <summary>Verifies that setting the host works with a supported host name, and that an IPv6 address specified
-    /// with brackets is stored without them.</summary>
+    /// <summary>Verifies that setting the host works with a supported host name.</summary>
     /// <param name="host">The value to set the <see cref="ServerAddress.Host" /> property to.</param>
-    /// <param name="expectedHost">The expected value of the <see cref="ServerAddress.Host" /> property.</param>
-    [TestCase("localhost", "localhost")]
-    [TestCase("[::0]", "::0")]
-    [TestCase("::1", "::1")]
-    public void Setting_the_server_address_host(string host, string expectedHost)
+    [TestCase("localhost")]
+    [TestCase("Hello.ZeroC.com")]
+    [TestCase("::1")]
+    [TestCase("0:0:0:0:0:0:0:1")]
+    public void Setting_the_server_address_host(string host)
     {
         var serverAddress = new ServerAddress(new Uri("icerpc://localhost"));
 
         serverAddress = serverAddress with { Host = host };
 
-        Assert.That(serverAddress.Host, Is.EqualTo(expectedHost));
+        Assert.That(serverAddress.Host, Is.EqualTo(host));
+    }
+
+    /// <summary>Verifies that the URI of a server address has the host in its canonical form, whatever the spelling
+    /// of the host in the server address.</summary>
+    /// <param name="host">The value to set the <see cref="ServerAddress.Host" /> property to.</param>
+    /// <param name="expected">The expected string for the server address.</param>
+    [TestCase("localhost", "icerpc://localhost")]
+    [TestCase("Hello.ZeroC.com", "icerpc://hello.zeroc.com")]
+    [TestCase("München.DE", "icerpc://xn--mnchen-3ya.de")] // cspell:disable-line
+    [TestCase("127.0.0.1", "icerpc://127.0.0.1")]
+    [TestCase("::1", "icerpc://[::1]")]
+    [TestCase("::0", "icerpc://[::]")]
+    [TestCase("0:0:0:0:0:0:0:1", "icerpc://[::1]")]
+    [TestCase("2001:DB8:0:0:0:0:0:1", "icerpc://[2001:db8::1]")]
+    [TestCase("fe80::1%en0", "icerpc://[fe80::1%en0]")]
+    public void Server_address_uri_has_the_host_in_canonical_form(string host, string expected)
+    {
+        var serverAddress = new ServerAddress { Host = host };
+
+        Assert.That(serverAddress.ToString(), Is.EqualTo(expected));
     }
 
     [Test]
@@ -269,6 +288,8 @@ public class ServerAddressTests
     [TestCase("")]
     [TestCase("::1.2")]
     [TestCase("_host")]
+    [TestCase("[::1]")]
+    [TestCase("münchen-")] // no ASCII form - cspell:disable-line
     public void Setting_invalid_server_address_host_fails(string host)
     {
         var serverAddress = new ServerAddress(new Uri("icerpc://localhost"));
