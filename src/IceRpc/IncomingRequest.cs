@@ -9,6 +9,17 @@ namespace IceRpc;
 /// <summary>Represents a request frame received by the application.</summary>
 public sealed class IncomingRequest : IncomingFrame, IDisposable
 {
+    /// <summary>Gets or initializes the facet of the target service.</summary>
+    /// <value>The facet of the target service. It is always the empty string with the icerpc protocol. Defaults to
+    /// the empty string.</value>
+    public string Facet
+    {
+        get => _facet;
+        init => _facet = Protocol == Protocol.Ice || value.Length == 0
+            ? value
+            : throw new InvalidOperationException("Cannot create an icerpc request with a non-empty facet.");
+    }
+
     /// <summary>Gets or sets the features of this request.</summary>
     /// <value>The <see cref="IFeatureCollection" /> of this request. Defaults to <see cref="FeatureCollection.Empty"
     /// />.</value>
@@ -18,17 +29,6 @@ public sealed class IncomingRequest : IncomingFrame, IDisposable
     /// <value>The fields of this request. Defaults to <see cref="ImmutableDictionary{TKey, TValue}.Empty" />.</value>
     public IDictionary<RequestFieldKey, ReadOnlySequence<byte>> Fields { get; set; } =
         ImmutableDictionary<RequestFieldKey, ReadOnlySequence<byte>>.Empty;
-
-    /// <summary>Gets or initializes the fragment of the target service.</summary>
-    /// <value>The fragment of the target service. It is always the empty string with the icerpc protocol. Defaults to
-    /// the empty string.</value>
-    public string Fragment
-    {
-        get => _fragment;
-        init => _fragment = Protocol == Protocol.Ice || value.Length == 0
-            ? value
-            : throw new InvalidOperationException("Cannot create an icerpc request with a non-empty fragment.");
-    }
 
     /// <summary>Gets a value indicating whether this request is one-way or two-way.</summary>
     /// <value><see langword="true" /> for one-way requests; otherwise, <see langword="false" />. The default is
@@ -59,7 +59,7 @@ public sealed class IncomingRequest : IncomingFrame, IDisposable
         }
     }
 
-    private readonly string _fragment = "";
+    private readonly string _facet = "";
 
     // IncomingRequest is not thread-safe and does not accept a response after it is disposed.
     private bool _isDisposed;
@@ -89,7 +89,7 @@ public sealed class IncomingRequest : IncomingFrame, IDisposable
 
     /// <summary>Returns a string that represents this incoming request.</summary>
     /// <returns>A string that represents this incoming requests.</returns>
-    public override string ToString() => Fragment.Length == 0
+    public override string ToString() => Facet.Length == 0
         ? $"'{Operation}' on '{Path}'"
-        : $"'{Operation}' on '{Path}#{Fragment}'";
+        : $"'{Operation}' on '{Path}#{Facet}'";
 }

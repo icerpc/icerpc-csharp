@@ -105,10 +105,9 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
             }
         }
 
-        /// <summary>Gets or initializes the fragment.</summary>
-        /// <value>The fragment of this service address, which corresponds to the Ice facet. Defaults to an empty
-        /// string.</value>
-        public string Fragment { get; init; } = "";
+        /// <summary>Gets or initializes the facet.</summary>
+        /// <value>The facet of the target Ice object. Defaults to an empty string.</value>
+        public string Facet { get; init; } = "";
 
         /// <summary>Gets the Ice identity that corresponds to <see cref="Path" />.</summary>
         internal IceIdentity Identity { get; private set; } = new("", "");
@@ -148,7 +147,7 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                     nameof(uri),
                     exception);
             }
-            Fragment = uri.Fragment.Length > 0 ? Uri.UnescapeDataString(uri.Fragment[1..]) : "";
+            Facet = uri.Fragment.Length > 0 ? Uri.UnescapeDataString(uri.Fragment[1..]) : "";
 
             if (uri.Authority.Length > 0)
             {
@@ -210,7 +209,7 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
             other is not null &&
             (ReferenceEquals(this, other) ||
                 (Path == other.Path &&
-                    Fragment == other.Fragment &&
+                    Facet == other.Facet &&
                     AdapterId == other.AdapterId &&
                     ServerAddress == other.ServerAddress &&
                     AltServerAddresses.SequenceEqual(other.AltServerAddresses)));
@@ -218,7 +217,7 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
         /// <summary>Serves as the default hash function.</summary>
         /// <returns>A hash code for this service address.</returns>
         public override int GetHashCode() =>
-            HashCode.Combine(Path, Fragment, AdapterId, _serverAddress, _altServerAddresses.Count);
+            HashCode.Combine(Path, Facet, AdapterId, _serverAddress, _altServerAddresses.Count);
 
         /// <summary>Converts this service address into a string.</summary>
         /// <returns>The URI of this service address.</returns>
@@ -234,10 +233,10 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
                 sb.Append(PercentEncoding.EncodeParamValue(AdapterId));
             }
 
-            if (Fragment.Length > 0)
+            if (Facet.Length > 0)
             {
                 sb.Append('#');
-                sb.Append(PercentEncoding.EncodeFragment(Fragment));
+                sb.Append(PercentEncoding.EncodeFragment(Facet));
             }
             return sb.ToString();
         }
@@ -252,14 +251,14 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
             ServerAddress? serverAddress,
             ImmutableList<ServerAddress> altServerAddresses,
             string adapterId,
-            string fragment)
+            string facet)
         {
             Identity = identity;
             _path = identity.ToPath();
             _serverAddress = serverAddress;
             _altServerAddresses = altServerAddresses;
             _adapterId = adapterId;
-            Fragment = fragment;
+            Facet = facet;
         }
     }
 

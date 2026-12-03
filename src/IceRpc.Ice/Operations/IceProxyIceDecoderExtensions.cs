@@ -153,11 +153,11 @@ public static class IceProxyIceDecoderExtensions
         // With the Ice encoding, a service address is encoded as a kind of discriminated union with:
         // - Identity
         // - If Identity is not the null identity:
-        //     - the fragment, invocation mode, secure, protocol major and minor, and the encoding major and minor
+        //     - the facet, invocation mode, secure, protocol major and minor, and the encoding major and minor
         //     - a sequence of server addresses (can be empty)
         //     - an adapter ID string present only when the sequence of server addresses is empty
 
-        string fragment = decoder.DecodeFacet().ToFragment();
+        string facet = decoder.DecodeFacetPath().ToFacet();
         _ = decoder.DecodeInvocationMode();
         _ = decoder.DecodeBool();
         byte protocolMajor = decoder.DecodeByte();
@@ -203,7 +203,7 @@ public static class IceProxyIceDecoderExtensions
             serverAddress,
             altServerAddresses.ToImmutableList(),
             adapterId,
-            fragment);
+            facet);
     }
 
     /// <summary>Decodes the body of a tcp or ssl server address.</summary>

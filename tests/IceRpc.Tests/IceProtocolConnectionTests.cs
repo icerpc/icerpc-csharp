@@ -195,9 +195,9 @@ public sealed class IceProtocolConnectionTests
         Assert.That(incomingRequest.Path, Is.EqualTo(path));
     }
 
-    /// <summary>Verifies that the fragment of a request is sent as is: it is the Ice facet.</summary>
+    /// <summary>Verifies that the facet of a request is sent as is.</summary>
     [Test]
-    public async Task Request_fragment_is_sent_as_is()
+    public async Task Request_facet_is_sent_as_is()
     {
         // Arrange
         using var dispatcher = new TestDispatcher();
@@ -209,14 +209,14 @@ public sealed class IceProtocolConnectionTests
         ClientServerProtocolConnection sut = provider.GetRequiredService<ClientServerProtocolConnection>();
         await sut.ConnectAsync();
 
-        using var request = new OutgoingRequest(new ServiceAddress.Ice { Path = "/hello", Fragment = "my facet#%" });
+        using var request = new OutgoingRequest(new ServiceAddress.Ice { Path = "/hello", Facet = "my facet#%" });
 
         // Act
         _ = await sut.Client.InvokeAsync(request);
 
         // Assert
         IncomingRequest incomingRequest = await dispatcher.DispatchStart;
-        Assert.That(incomingRequest.Fragment, Is.EqualTo("my facet#%"));
+        Assert.That(incomingRequest.Facet, Is.EqualTo("my facet#%"));
     }
 
     /// <summary>Verifies that a StatusCode dispatched by the server is encoded as a ReplyStatus and decoded back to

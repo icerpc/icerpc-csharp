@@ -9,7 +9,7 @@ public sealed class DispatchInformationFeature : IDispatchInformationFeature
     public IConnectionContext ConnectionContext { get; }
 
     /// <inheritdoc/>
-    public string Fragment { get; }
+    public string Facet { get; }
 
     /// <inheritdoc/>
     public bool IsOneway { get; }
@@ -28,7 +28,7 @@ public sealed class DispatchInformationFeature : IDispatchInformationFeature
     public DispatchInformationFeature(IncomingRequest request)
     {
         ConnectionContext = request.ConnectionContext;
-        Fragment = request.Fragment;
+        Facet = request.Facet;
         IsOneway = request.IsOneway;
         Operation = request.Operation;
         Path = request.Path;

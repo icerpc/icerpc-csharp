@@ -8,9 +8,9 @@ public interface IDispatchInformationFeature
     /// <summary>Gets the connection context.</summary>
     IConnectionContext ConnectionContext { get; }
 
-    /// <summary>Gets the fragment of the target service.</summary>
-    /// <value>The fragment of the target service. It is always the empty string with the icerpc protocol.</value>
-    string Fragment { get; }
+    /// <summary>Gets the facet of the target service.</summary>
+    /// <value>The facet of the target service. It is always the empty string with the icerpc protocol.</value>
+    string Facet { get; }
 
     /// <summary>Gets a value indicating whether this request is one-way or two-way.</summary>
     /// <value><see langword="true" /> for one-way requests; otherwise, <see langword="false" />.</value>

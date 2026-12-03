@@ -41,9 +41,9 @@ public class ServiceAddressTests
     {
         get
         {
-            foreach ((string str, string path, string fragment) in _validServiceAddressUris)
+            foreach ((string str, string path, string facet) in _validServiceAddressUris)
             {
-                yield return new TestCaseData(new Uri(str), path, fragment);
+                yield return new TestCaseData(new Uri(str), path, facet);
             }
         }
     }
@@ -223,9 +223,9 @@ public class ServiceAddressTests
             "http://host/path",             // unknown protocol
         };
 
-    /// <summary>A collection of service address URI strings that are valid, with its expected path and fragment.
+    /// <summary>A collection of service address URI strings that are valid, with its expected path and facet.
     /// </summary>
-    private static readonly (string UriString, string Path, string Fragment)[] _validServiceAddressUris =
+    private static readonly (string UriString, string Path, string Facet)[] _validServiceAddressUris =
         new (string, string, string)[]
         {
             /* spellchecker:disable */
@@ -353,21 +353,21 @@ public class ServiceAddressTests
     public void Path_does_not_depend_on_its_spelling_in_uri(ServiceAddress serviceAddress) =>
         Assert.That(serviceAddress.Path, Is.EqualTo("/a:b"));
 
-    /// <summary>Verifies that the fragment of an ice service address is a plain string, percent-encoded only in the
+    /// <summary>Verifies that the facet of an ice service address is a plain string, percent-encoded only in the
     /// URI of the service address.</summary>
-    /// <param name="fragment">The fragment.</param>
+    /// <param name="facet">The facet.</param>
     /// <param name="expected">The expected string for the service address.</param>
     [TestCase("facet", "ice:/hello#facet")]
     [TestCase("my facet", "ice:/hello#my%20facet")]
     [TestCase("a#b%c", "ice:/hello#a%23b%25c")]
     [TestCase("a/b?c", "ice:/hello#a/b?c")]
     [TestCase("café", "ice:/hello#caf%C3%A9")]
-    public void Fragment_is_percent_encoded_only_in_uri(string fragment, string expected)
+    public void Facet_is_percent_encoded_only_in_uri(string facet, string expected)
     {
-        var serviceAddress = new ServiceAddress.Ice { Path = "/hello", Fragment = fragment };
+        var serviceAddress = new ServiceAddress.Ice { Path = "/hello", Facet = facet };
 
         Assert.That(serviceAddress.ToString(), Is.EqualTo(expected));
-        Assert.That(new ServiceAddress.Ice(new Uri(expected)).Fragment, Is.EqualTo(fragment));
+        Assert.That(new ServiceAddress.Ice(new Uri(expected)).Facet, Is.EqualTo(facet));
     }
 
     /// <summary>Verifies that the service address server address cannot be set when the service address has an
@@ -480,15 +480,15 @@ public class ServiceAddressTests
     /// <summary>Verifies that a service address can be created from a URI.</summary>
     /// <param name="uri">The URI to create the service address from.</param>
     /// <param name="path">The expected path for the parsed service address</param>
-    /// <param name="fragment">The expected fragment for the parsed service address</param>
+    /// <param name="facet">The expected facet for the parsed service address</param>
     [Test]
     [TestCaseSource(nameof(ServiceAddressUriSource))]
-    public void Create_service_address_from_uri(Uri uri, string path, string fragment)
+    public void Create_service_address_from_uri(Uri uri, string path, string facet)
     {
         var serviceAddress = new ServiceAddress(uri);
 
         Assert.That(serviceAddress.Path, Is.EqualTo(path));
-        Assert.That(serviceAddress is ServiceAddress.Ice ice ? ice.Fragment : "", Is.EqualTo(fragment));
+        Assert.That(serviceAddress is ServiceAddress.Ice ice ? ice.Facet : "", Is.EqualTo(facet));
     }
 
     /// <summary>Verifies that an invalid URI results in an <see cref="ArgumentException" />.</summary>
@@ -568,15 +568,15 @@ public class ServiceAddressTests
         Assert.That(() => serviceAddress with { ServerAddress = newServerAddress }, Throws.ArgumentException);
     }
 
-    /// <summary>Verifies that we can set the fragment on an ice service address</summary>
+    /// <summary>Verifies that we can set the facet on an ice service address</summary>
     [Test]
-    public void Set_fragment_on_an_ice_service_address()
+    public void Set_facet_on_an_ice_service_address()
     {
         var serviceAddress = new ServiceAddress.Ice();
 
-        serviceAddress = serviceAddress with { Fragment = "bar" };
+        serviceAddress = serviceAddress with { Facet = "bar" };
 
-        Assert.That(serviceAddress.Fragment, Is.EqualTo("bar"));
+        Assert.That(serviceAddress.Facet, Is.EqualTo("bar"));
     }
 
     /// <summary>Verifies that the variant of a service address created from a URI matches the URI scheme.</summary>
