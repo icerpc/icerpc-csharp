@@ -100,7 +100,7 @@ public static class IceProxyIceEncoderExtensions
     private static void EncodeServiceAddress(this ref IceEncoder encoder, ServiceAddress.Ice value)
     {
         // With the Ice encoding, a non-null proxy/service address is encoded as:
-        // - identity, fragment, invocation mode, secure, protocol major and minor, and the encoding major and minor
+        // - identity, facet, invocation mode, secure, protocol major and minor, and the encoding major and minor
         // - a sequence of server addresses (can be empty)
         // - an adapter ID string present only when the sequence of server addresses is empty
 
@@ -113,7 +113,7 @@ public static class IceProxyIceEncoderExtensions
         }
         identity.Encode(ref encoder);
 
-        encoder.EncodeFragmentAsFacet(value.Fragment);
+        encoder.EncodeFacetPath(value.Facet);
         encoder.EncodeInvocationMode(InvocationMode.Twoway);
         encoder.EncodeBool(false); // Secure, not used
         encoder.EncodeByte(1);     // Protocol Major

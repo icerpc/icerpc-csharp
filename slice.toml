@@ -12,7 +12,7 @@ include = ["Ice/Identity.ice", "Ice/Locator.ice", "Ice/LocatorRegistry.ice", "Ic
 
 [source.icerpc]
 repo    = "https://github.com/icerpc/icerpc-slice"
-rev     = "4884f50299103fe202978aeae1786cc909b526bd"
+rev     = "6d27f6d2d607546587a12ff7af4814a0f84baa13"
 dest    = "slice"
 include = ["**/*.slice", "**/*.ice"]
 

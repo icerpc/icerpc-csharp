@@ -752,7 +752,7 @@ internal sealed class IceProtocolConnection : IProtocolConnection
         int requestId = decoder.DecodeInt();
 
         var requestHeader = new IceRequestHeader(ref decoder);
-        requestHeader.Facet.CheckFacetCount();
+        requestHeader.FacetPath.CheckFacetPathCount();
 
         Pipe? contextPipe = null;
         long pos = decoder.Consumed;
@@ -849,8 +849,8 @@ internal sealed class IceProtocolConnection : IProtocolConnection
 
                     var requestFailed = new RequestFailedExceptionData(ref decoder);
 
-                    string target = requestFailed.Facet.Count > 0
-                        ? $"{requestFailed.Identity.ToPath()}#{requestFailed.Facet.ToFragment()}"
+                    string target = requestFailed.FacetPath.Count > 0
+                        ? $"{requestFailed.Identity.ToPath()}#{requestFailed.FacetPath.ToFacet()}"
                         : requestFailed.Identity.ToPath();
 
                     message =
@@ -885,16 +885,16 @@ internal sealed class IceProtocolConnection : IProtocolConnection
         byte encodingMajor = 1;
         byte encodingMinor = 1;
 
-        (IceIdentity identity, IList<string> facet) = request.ServiceAddress switch
+        (IceIdentity identity, IList<string> facetPath) = request.ServiceAddress switch
         {
-            ServiceAddress.Ice ice => (ice.Identity, ice.Fragment.ToFacet()),
+            ServiceAddress.Ice ice => (ice.Identity, ice.Facet.ToFacetPath()),
             _ => throw new InvalidOperationException("InvokeAsync only accepts ice requests.")
         };
 
         // Request header.
         var requestHeader = new IceRequestHeader(
             identity,
-            facet,
+            facetPath,
             request.Operation,
             request.Fields.ContainsKey(RequestFieldKey.Idempotent) ? OperationMode.Idempotent : OperationMode.Normal);
         requestHeader.Encode(ref encoder);
@@ -960,7 +960,7 @@ internal sealed class IceProtocolConnection : IProtocolConnection
 
                     new RequestFailedExceptionData(
                         IceIdentity.Parse(request.Path),
-                        request.Fragment.ToFacet(),
+                        request.Facet.ToFacetPath(),
                         request.Operation).Encode(ref encoder);
                     break;
                 case StatusCode.InternalError:
@@ -1577,8 +1577,8 @@ internal sealed class IceProtocolConnection : IProtocolConnection
                 {
                     using var request = new IncomingRequest(Protocol.Ice, _connectionContext!)
                     {
+                        Facet = requestHeader.FacetPath.ToFacet(),
                         Fields = fields,
-                        Fragment = requestHeader.Facet.ToFragment(),
                         IsOneway = requestId == 0,
                         Operation = requestHeader.Operation,
                         Path = requestHeader.Identity.ToPath(),

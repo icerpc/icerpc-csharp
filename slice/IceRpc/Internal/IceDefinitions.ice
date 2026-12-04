@@ -60,10 +60,10 @@ module IceRpc::Internal
         string category;
     }
 
-    /// The facet of a service. A sequence with 0 elements corresponds to the default, empty facet; a sequence with a
-    /// single element corresponds to a non-empty facet; and a sequence with more than 1 element is invalid.
+    /// The encoded form of a facet. A sequence with 0 elements corresponds to the default, empty facet; a sequence with
+    /// a single element corresponds to a non-empty facet; and a sequence with more than 1 element is invalid.
     ["cs:internal"]
-    sequence<string> Facet;
+    sequence<string> FacetPath;
 
     /// Each ice request frame has:
     /// - a frame prologue, with the frame type and the overall frame size
@@ -75,7 +75,7 @@ module IceRpc::Internal
     struct IceRequestHeader
     {
         IceIdentity identity;
-        Facet facet;
+        FacetPath facetPath;
         string operation;
         Ice::OperationMode operationMode;
         // Manually encoded/decoded
@@ -90,7 +90,7 @@ module IceRpc::Internal
     struct RequestFailedExceptionData
     {
         IceIdentity identity;
-        Facet facet;
+        FacetPath facetPath;
         string operation;
     }
 }
