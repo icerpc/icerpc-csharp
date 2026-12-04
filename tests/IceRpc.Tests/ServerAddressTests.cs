@@ -188,6 +188,7 @@ public class ServerAddressTests
     [TestCase("0:0:0:0:0:0:0:1", "icerpc://[::1]")]
     [TestCase("2001:DB8:0:0:0:0:0:1", "icerpc://[2001:db8::1]")]
     [TestCase("fe80::1%en0", "icerpc://[fe80::1%en0]")]
+    [TestCase("FE80:0:0:0:0:0:0:1%en0", "icerpc://[fe80::1%en0]")]
     public void Server_address_uri_has_the_host_in_canonical_form(string host, string expected)
     {
         var serverAddress = new ServerAddress { Host = host };

@@ -36,12 +36,12 @@ internal static class ServerAddressExtensions
         string host = serverAddress.Host;
         if (host.Contains(':', StringComparison.Ordinal))
         {
+            // The zone ID of an address such as fe80::1%en0 has no canonical form: we write it as is. IPAddress would
+            // replace the interface name with an index.
+            string address = host.Split('%')[0];
             sb.Append('[');
-            // IPAddress does not keep the text of a zone ID, as in fe80::1%en0.
-            sb.Append(
-                !host.Contains('%', StringComparison.Ordinal) && IPAddress.TryParse(host, out IPAddress? address)
-                    ? address.ToString()
-                    : host);
+            sb.Append(IPAddress.TryParse(address, out IPAddress? ipAddress) ? ipAddress.ToString() : address);
+            sb.Append(host.AsSpan(address.Length));
             sb.Append(']');
         }
         else
