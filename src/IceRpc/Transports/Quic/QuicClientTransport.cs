@@ -87,13 +87,15 @@ public class QuicClientTransport : IMultiplexedClientTransport
                 nameof(clientAuthenticationOptions));
         }
 
-        clientAuthenticationOptions = clientAuthenticationOptions.ShallowClone();
+        // Name resolution does not convert an internationalized host name to its ASCII form on all platforms, and
+        // QuicConnection does not convert the target host that TLS sends to the server.
+        if (!Ascii.IsValid(transportAddress.Host))
+        {
+            transportAddress = transportAddress with { Host = _idnMapping.GetAscii(transportAddress.Host) };
+        }
 
-        // A TLS client sends an internationalized server name in its ASCII form. QuicConnection does not convert the
-        // target host.
-        clientAuthenticationOptions.TargetHost ??= Ascii.IsValid(transportAddress.Host)
-            ? transportAddress.Host
-            : _idnMapping.GetAscii(transportAddress.Host);
+        clientAuthenticationOptions = clientAuthenticationOptions.ShallowClone();
+        clientAuthenticationOptions.TargetHost ??= transportAddress.Host;
 
         EndPoint endPoint = IPAddress.TryParse(transportAddress.Host, out IPAddress? ipAddress)
             ? new IPEndPoint(ipAddress, transportAddress.Port)

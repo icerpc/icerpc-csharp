@@ -2,8 +2,10 @@
 
 using IceRpc.Transports.Internal;
 using IceRpc.Transports.Tcp.Internal;
+using System.Globalization;
 using System.Net;
 using System.Net.Security;
+using System.Text;
 
 namespace IceRpc.Transports.Tcp;
 
@@ -20,6 +22,8 @@ public class TcpClientTransport : IDuplexClientTransport
         "ssl" => true,
         _ => throw new NotSupportedException($"The TCP client transport does not support transport '{transportName}'.")
     };
+
+    private static readonly IdnMapping _idnMapping = new();
 
     private readonly IPEndPoint? _localNetworkAddress;
     private readonly bool _noDelay;
@@ -74,6 +78,12 @@ public class TcpClientTransport : IDuplexClientTransport
             throw new ArgumentException(
                 "The transport address contains parameters that are not valid for the TCP client transport.",
                 nameof(transportAddress));
+        }
+
+        // Name resolution does not convert an internationalized host name to its ASCII form on all platforms.
+        if (!Ascii.IsValid(transportAddress.Host))
+        {
+            transportAddress = transportAddress with { Host = _idnMapping.GetAscii(transportAddress.Host) };
         }
 
         if (clientAuthenticationOptions is not null)
