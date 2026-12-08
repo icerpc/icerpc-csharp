@@ -2,10 +2,12 @@
 
 using IceRpc.Transports.Internal;
 using IceRpc.Transports.Quic.Internal;
+using System.Globalization;
 using System.Net;
 using System.Net.Quic;
 using System.Net.Security;
 using System.Runtime.Versioning;
+using System.Text;
 
 namespace IceRpc.Transports.Quic;
 
@@ -22,6 +24,8 @@ public class QuicClientTransport : IMultiplexedClientTransport
     public bool IsSslRequired(string? transportName) => transportName is null or "quic"
         ? true
         : throw new NotSupportedException($"The QUIC client transport does not support transport '{transportName}'.");
+
+    private static readonly IdnMapping _idnMapping = new();
 
     private readonly TimeSpan _idleTimeout;
     private readonly QuicReceiveWindowSizes _initialReceiveWindowSizes;
@@ -84,7 +88,12 @@ public class QuicClientTransport : IMultiplexedClientTransport
         }
 
         clientAuthenticationOptions = clientAuthenticationOptions.ShallowClone();
-        clientAuthenticationOptions.TargetHost ??= transportAddress.Host;
+
+        // A TLS client sends an internationalized server name in its ASCII form. QuicConnection does not convert the
+        // target host.
+        clientAuthenticationOptions.TargetHost ??= Ascii.IsValid(transportAddress.Host)
+            ? transportAddress.Host
+            : _idnMapping.GetAscii(transportAddress.Host);
 
         EndPoint endPoint = IPAddress.TryParse(transportAddress.Host, out IPAddress? ipAddress)
             ? new IPEndPoint(ipAddress, transportAddress.Port)

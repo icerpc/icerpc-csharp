@@ -108,6 +108,30 @@ public class QuicTransportSslAuthenticationTests
         }
     }
 
+    /// <summary>Verifies that a client can connect to a server whose host name has non-ASCII characters.</summary>
+    [Test]
+    public async Task Quic_client_connection_connects_to_host_with_non_ascii_characters()
+    {
+        // Arrange
+        await using ServiceProvider provider = new ServiceCollection()
+            .AddMultiplexedTransportTest(new Uri("icerpc://[::1]:0"))
+            .AddQuicTransport()
+            .BuildServiceProvider(validateScopes: true);
+
+        var listener = provider.GetRequiredService<IListener<IMultiplexedConnection>>();
+
+        // The operating system resolves a name in the localhost domain to the loopback addresses.
+        await using var sut = new ClientServerMultiplexedConnection(
+            provider.GetRequiredService<IMultiplexedClientTransport>().CreateConnection(
+                listener.TransportAddress with { Host = "münchen.localhost" }, // cspell:disable-line
+                new MultiplexedConnectionOptions(),
+                provider.GetRequiredService<SslClientAuthenticationOptions>()),
+            listener);
+
+        // Act/Assert
+        Assert.That(async () => await sut.AcceptAndConnectAsync(), Throws.Nothing);
+    }
+
     private static IServiceCollection CreateServiceCollection() =>
         new ServiceCollection()
             .AddMultiplexedTransportTest(QuicTransportServiceCollectionExtensions.LoopbackServerAddressUri)
