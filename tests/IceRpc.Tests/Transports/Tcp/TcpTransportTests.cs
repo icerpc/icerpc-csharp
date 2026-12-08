@@ -341,10 +341,14 @@ public class TcpTransportTests
 
     /// <summary>Verifies that a ssl client can connect to a server whose host name has non-ASCII characters.</summary>
     [Test]
-    public async Task Ssl_client_connects_to_host_with_non_ascii_characters()
+    // If the operating system does not resolve the host name, the client fails to connect and AcceptAsync never
+    // completes.
+    [CancelAfter(120_000)]
+    public async Task Ssl_client_connects_to_host_with_non_ascii_characters(CancellationToken cancellationToken)
     {
         // Arrange
         await using IListener<IDuplexConnection> listener = CreateTcpListener(
+            new TransportAddress { Host = "::1", Port = 0 },
             authenticationOptions: DefaultSslServerAuthenticationOptions);
 
         // The operating system resolves a name in the localhost domain to the loopback addresses.
@@ -353,9 +357,9 @@ public class TcpTransportTests
             authenticationOptions: DefaultSslClientAuthenticationOptions);
 
         // Act
-        Task<TransportConnectionInformation> connectTask = clientConnection.ConnectAsync(default);
-        using IDuplexConnection serverConnection = (await listener.AcceptAsync(default)).Connection;
-        Task<TransportConnectionInformation> serverConnectTask = serverConnection.ConnectAsync(default);
+        Task<TransportConnectionInformation> connectTask = clientConnection.ConnectAsync(cancellationToken);
+        using IDuplexConnection serverConnection = (await listener.AcceptAsync(cancellationToken)).Connection;
+        Task<TransportConnectionInformation> serverConnectTask = serverConnection.ConnectAsync(cancellationToken);
 
         // Assert
         Assert.That(async () => await connectTask, Throws.Nothing);
