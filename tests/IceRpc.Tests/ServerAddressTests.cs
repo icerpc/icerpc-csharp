@@ -75,6 +75,7 @@ public class ServerAddressTests
              null,
              new Dictionary<string, string> { ["xyz"] = "" }),
             (new Uri("IceRpc://host:10000"), "host", 10000, null, null),
+            (new Uri("icerpc://münchen.test"), "münchen.test", 4062, null, null), // cspell:disable-line
         };
 
     /// <summary>Verifies that a server address can be correctly converted into a string.</summary>
@@ -156,20 +157,23 @@ public class ServerAddressTests
         Assert.That(serverAddress.Params, Is.EquivalentTo(parameters));
     }
 
-    /// <summary>Verifies that setting the host works with a supported host name, and that an IPv6 address specified
-    /// with brackets is stored without them.</summary>
+    /// <summary>Verifies that a server address keeps its host as given, and writes this host as is in its URI.
+    /// </summary>
     /// <param name="host">The value to set the <see cref="ServerAddress.Host" /> property to.</param>
-    /// <param name="expectedHost">The expected value of the <see cref="ServerAddress.Host" /> property.</param>
-    [TestCase("localhost", "localhost")]
-    [TestCase("[::0]", "::0")]
-    [TestCase("::1", "::1")]
-    public void Setting_the_server_address_host(string host, string expectedHost)
+    /// <param name="expected">The expected string for the server address.</param>
+    [TestCase("localhost", "icerpc://localhost")]
+    [TestCase("Hello.ZeroC.com", "icerpc://Hello.ZeroC.com")]
+    [TestCase("München.test", "icerpc://München.test")] // cspell:disable-line
+    [TestCase("::1", "icerpc://[::1]")]
+    [TestCase("0:0:0:0:0:0:0:1", "icerpc://[0:0:0:0:0:0:0:1]")]
+    public void Setting_the_server_address_host(string host, string expected)
     {
         var serverAddress = new ServerAddress(new Uri("icerpc://localhost"));
 
         serverAddress = serverAddress with { Host = host };
 
-        Assert.That(serverAddress.Host, Is.EqualTo(expectedHost));
+        Assert.That(serverAddress.Host, Is.EqualTo(host));
+        Assert.That(serverAddress.ToString(), Is.EqualTo(expected));
     }
 
     [Test]
@@ -265,6 +269,7 @@ public class ServerAddressTests
     [TestCase("")]
     [TestCase("::1.2")]
     [TestCase("_host")]
+    [TestCase("[::1]")]
     public void Setting_invalid_server_address_host_fails(string host)
     {
         var serverAddress = new ServerAddress(new Uri("icerpc://localhost"));

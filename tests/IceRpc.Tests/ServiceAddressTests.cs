@@ -156,13 +156,24 @@ public class ServiceAddressTests
             // Service address with an adapter ID that needs escaping
             var serviceAddressWithAdapterId = new ServiceAddress.Ice { Path = "/foo", AdapterId = "my adapter" };
 
+            // Only the path is percent-encoded.
+            var serviceAddressWithNonAsciiCharacters = new ServiceAddress.IceRpc
+            {
+                Path = "/münchen", // cspell:disable-line
+                ServerAddress = new ServerAddress { Host = "host" },
+                AltServerAddresses = [new ServerAddress { Host = "münchen.test" }] // cspell:disable-line
+            };
+
             return
             [
                 (serviceAddressWithTransport, "icerpc://host1/?transport=tcp&alt-server=host2"),
                 (
                     serviceAddressWithAltServerAddresses,
                     "ice://localhost:8080/foo?abc=123&alt-server=localhost:10000?transport=fizz,localhost:10101?transport=buzz#bar"),
-                (serviceAddressWithAdapterId, "ice:/foo?adapter-id=my%20adapter")
+                (serviceAddressWithAdapterId, "ice:/foo?adapter-id=my%20adapter"),
+                (
+                    serviceAddressWithNonAsciiCharacters,
+                    "icerpc://host/m%C3%BCnchen?alt-server=münchen.test") // cspell:disable-line
             ];
         }
     }
@@ -197,6 +208,7 @@ public class ServiceAddressTests
             "icerpc://host/path?alt-server=host2:99999", // invalid alt-server port
             "icerpc://host/path?alt-server=host2:x", // invalid alt-server port
             "icerpc://host/path?alt-server=[bad", // invalid alt-server host
+            "icerpc://host/path?alt-server=%5B::1%5D", // percent-encoded brackets in alt-server host
             "icerpc:/path?foo=bar",         // icerpc service address parameter
             "icerpc:/path?transport=tcp",   // transport without a server address
             "icerpc:///path?transport=tcp", // transport with an empty host
@@ -274,6 +286,7 @@ public class ServiceAddressTests
             // IDN
             ("icerpc://München-Ost:10000/path", "/path", ""),
             ("icerpc://xn--mnchen-ost-9db.com/path", "/path", ""),
+            ("icerpc://host/m%C3%BCnchen?alt-server=münchen.test", "/münchen", ""),
             /* spellchecker:enable */
         };
 
@@ -293,6 +306,10 @@ public class ServiceAddressTests
         {
             new ServerAddress { Host = "host1", Port = 10001 },
             new ServerAddress { Host = "host2", Port = 10002 },
+        },
+        ["icerpc://localhost/path?alt-server=münchen.test"] = new ServerAddress[] // cspell:disable-line
+        {
+            new ServerAddress { Host = "münchen.test" }, // cspell:disable-line
         },
         ["ice://localhost/path?alt-server=host1?x=a%24b%2Cc%26d,host2"] = new ServerAddress[]
         {

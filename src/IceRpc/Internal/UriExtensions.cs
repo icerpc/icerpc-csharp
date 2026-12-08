@@ -7,14 +7,18 @@ internal static class UriExtensions
 {
     /// <summary>Splits the query of a URI into its parameters: <c>&amp;</c> separates the parameters, and the first
     /// <c>=</c> of a parameter separates its name from its value.</summary>
-    /// <returns>The name and the value of each parameter, as they are in the URI. The value of a parameter without
-    /// <c>=</c> is empty.</returns>
+    /// <returns>The name and the value of each parameter. A percent-encoded delimiter remains percent-encoded. The
+    /// value of a parameter without <c>=</c> is empty.</returns>
     internal static IEnumerable<(string Name, string Value)> ParseQuery(this Uri uri)
     {
-        // The Query of a URI with an empty query is "?".
-        if (uri.Query.Length > 1)
+        // SafeUnescaped gives the non-ASCII characters as they are, and leaves the delimiters percent-encoded. The
+        // Uri.Query property percent-encodes these characters: it gives alt-server=caf%C3%A9.test for
+        // alt-server=café.test. We create a Uri from each alt-server entry, and a Uri cannot have a percent-encoded
+        // host.
+        string query = uri.GetComponents(UriComponents.Query, UriFormat.SafeUnescaped);
+        if (query.Length > 0)
         {
-            foreach (string param in uri.Query[1..].Split('&'))
+            foreach (string param in query.Split('&'))
             {
                 int equalPos = param.IndexOf('=', StringComparison.Ordinal);
                 yield return equalPos == -1 ? (param, "") : (param[..equalPos], param[(equalPos + 1)..]);
