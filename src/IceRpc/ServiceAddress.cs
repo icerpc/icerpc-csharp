@@ -738,7 +738,7 @@ public readonly struct ServiceAddress : ServiceAddress.IUnionMembers, IUnion, IE
             // The init accessors validate the host, the transport and the parameters.
             return new ServerAddress(protocol)
             {
-                Host = uri.IdnHost,
+                Host = uri.DnsSafeHost,
                 Port = uri.Port == -1 ? protocol.DefaultPort : checked((ushort)uri.Port),
                 Transport = transport,
                 Params = serverAddressParams
