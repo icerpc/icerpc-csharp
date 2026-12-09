@@ -83,12 +83,19 @@ public class QuicClientTransport : IMultiplexedClientTransport
                 nameof(clientAuthenticationOptions));
         }
 
-        // Name resolution does not convert an internationalized host name to its ASCII form on all platforms, and
-        // QuicConnection does not convert the target host that TLS sends to the server.
-        transportAddress = transportAddress.WithAsciiHost();
+        string asciiHost = transportAddress.GetAsciiHost();
 
         clientAuthenticationOptions = clientAuthenticationOptions.ShallowClone();
-        clientAuthenticationOptions.TargetHost ??= transportAddress.Host;
+
+        // QuicConnection does not convert the server name it sends in TLS to its ASCII form.
+        clientAuthenticationOptions.TargetHost ??= asciiHost;
+
+        // On Linux, name resolution does not convert an internationalized host name to its ASCII form. The other
+        // platforms resolve this name as given, which a multicast DNS name requires.
+        if (OperatingSystem.IsLinux())
+        {
+            transportAddress = transportAddress with { Host = asciiHost };
+        }
 
         EndPoint endPoint = IPAddress.TryParse(transportAddress.Host, out IPAddress? ipAddress)
             ? new IPEndPoint(ipAddress, transportAddress.Port)

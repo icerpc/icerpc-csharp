@@ -76,14 +76,21 @@ public class TcpClientTransport : IDuplexClientTransport
                 nameof(transportAddress));
         }
 
-        // Name resolution does not convert an internationalized host name to its ASCII form on all platforms, and
-        // neither does SslStream for the server name it sends in TLS.
-        transportAddress = transportAddress.WithAsciiHost();
+        string asciiHost = transportAddress.GetAsciiHost();
 
         if (clientAuthenticationOptions is not null)
         {
             clientAuthenticationOptions = clientAuthenticationOptions.ShallowClone();
-            clientAuthenticationOptions.TargetHost ??= transportAddress.Host;
+
+            // SslStream does not convert the server name it sends in TLS to its ASCII form on all platforms.
+            clientAuthenticationOptions.TargetHost ??= asciiHost;
+        }
+
+        // On Linux, name resolution does not convert an internationalized host name to its ASCII form. The other
+        // platforms resolve this name as given, which a multicast DNS name requires.
+        if (OperatingSystem.IsLinux())
+        {
+            transportAddress = transportAddress with { Host = asciiHost };
         }
 
         return new TcpClientConnection(

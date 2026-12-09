@@ -12,21 +12,21 @@ internal static class TransportAddressExtensions
 
     extension(TransportAddress transportAddress)
     {
-        /// <summary>Converts the host of this transport address to its ASCII form when this host has non-ASCII
-        /// characters.</summary>
-        /// <returns>A transport address whose host has only ASCII characters.</returns>
+        /// <summary>Gets the ASCII form of the host of this transport address.</summary>
+        /// <returns>The host when it has only ASCII characters; otherwise, the ASCII form of this internationalized
+        /// host name.</returns>
         /// <exception cref="ArgumentException">Thrown when the host has no ASCII form.</exception>
-        internal TransportAddress WithAsciiHost()
+        internal string GetAsciiHost()
         {
             if (Ascii.IsValid(transportAddress.Host))
             {
-                return transportAddress;
+                return transportAddress.Host;
             }
             else
             {
                 try
                 {
-                    return transportAddress with { Host = _idnMapping.GetAscii(transportAddress.Host) };
+                    return _idnMapping.GetAscii(transportAddress.Host);
                 }
                 catch (ArgumentException exception)
                 {
