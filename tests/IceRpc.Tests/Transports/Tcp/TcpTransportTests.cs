@@ -339,6 +339,41 @@ public class TcpTransportTests
             Is.EqualTo(tls ? DefaultSslServerAuthenticationOptions.ServerCertificate : null));
     }
 
+    /// <summary>Verifies that a ssl client can connect to a server whose host name has non-ASCII characters.</summary>
+    [Test]
+    // If the operating system does not resolve the host name, the client fails to connect and AcceptAsync never
+    // completes.
+    [CancelAfter(120_000)]
+    public async Task Ssl_client_connects_to_host_with_non_ascii_characters(CancellationToken cancellationToken)
+    {
+        Ipv6SupportFixture.FixtureSetUp();
+
+        // Arrange
+        await using IListener<IDuplexConnection> listener = CreateTcpListener(
+            new TransportAddress { Host = "::1", Port = 0 },
+            authenticationOptions: DefaultSslServerAuthenticationOptions);
+
+        // The operating system resolves a name in the localhost domain to the loopback addresses.
+        using TcpClientConnection clientConnection = CreateTcpClientConnection(
+            listener.TransportAddress with { Host = "münchen.localhost" }, // cspell:disable-line
+            authenticationOptions: DefaultSslClientAuthenticationOptions);
+
+        // Act
+        Task<TransportConnectionInformation> connectTask = clientConnection.ConnectAsync(cancellationToken);
+        using IDuplexConnection serverConnection = (await listener.AcceptAsync(cancellationToken)).Connection;
+        Task<TransportConnectionInformation> serverConnectTask = serverConnection.ConnectAsync(cancellationToken);
+
+        // Assert
+        Assert.That(async () => await connectTask, Throws.Nothing);
+        Assert.That(async () => await serverConnectTask, Throws.Nothing);
+
+        // Make sure we converted the target host name to ASCII: with a name in the localhost domain, the client
+        // connects without this conversion too.
+        Assert.That(
+            clientConnection.SslStream?.TargetHostName,
+            Is.EqualTo("xn--mnchen-3ya.localhost")); // cspell:disable-line
+    }
+
     /// <summary>Verifies that a ssl client fails to connect to a tcp server.</summary>
     [Test]
     public async Task Ssl_client_fails_to_connect_to_tcp_server()
@@ -412,6 +447,15 @@ public class TcpTransportTests
                 new DuplexConnectionOptions(),
                 clientAuthenticationOptions: null),
             Throws.InstanceOf(exceptionType));
+
+    [Test]
+    public void Create_connection_to_host_without_ascii_form_fails() =>
+        Assert.That(
+            () => new TcpClientTransport().CreateConnection(
+                new TransportAddress { Host = "münchen-", Port = 0 }, // cspell:disable-line
+                new DuplexConnectionOptions(),
+                clientAuthenticationOptions: null),
+            Throws.TypeOf<ArgumentException>());
 
     [Test]
     public void Create_connection_to_tcp_transport_address_with_params_fails() =>
